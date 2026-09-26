@@ -4,7 +4,9 @@ import { BasketScreen } from './screens/BasketScreen';
 import { ClosetScreen } from './screens/ClosetScreen';
 import { ItemDetailScreen } from './screens/ItemDetailScreen';
 import { ItemFormScreen } from './screens/ItemFormScreen';
+import { ProgramFormScreen } from './screens/ProgramFormScreen';
 import { RefreshScreen } from './screens/RefreshScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 
 function App() {
   return (
@@ -14,10 +16,13 @@ function App() {
           <Route path="/" element={<ClosetScreen />} />
           <Route path="/basket" element={<BasketScreen />} />
           <Route path="/refresh" element={<RefreshScreen />} />
+          <Route path="/settings" element={<SettingsScreen />} />
         </Route>
         <Route path="/items/new" element={<ItemFormScreen />} />
         <Route path="/items/:id" element={<ItemDetailScreen />} />
         <Route path="/items/:id/edit" element={<ItemFormScreen />} />
+        <Route path="/settings/programs/new" element={<ProgramFormScreen />} />
+        <Route path="/settings/programs/:id" element={<ProgramFormScreen />} />
         <Route path="*" element={<ClosetScreen />} />
       </Routes>
     </div>

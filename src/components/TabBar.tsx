@@ -5,7 +5,7 @@ import { useLiveQuery } from '../hooks/useLiveQuery';
 import { useNow } from '../hooks/useNow';
 import { nl } from '../i18n/nl';
 import { isRefreshDue, refreshStatus } from '../lib/refresh';
-import { BasketIcon, BedIcon, ClosetIcon } from './icons';
+import { BasketIcon, BedIcon, ClosetIcon, SettingsIcon } from './icons';
 
 // Layout for the top-level screens: the screen itself plus a bottom tab bar.
 export function TabLayout() {
@@ -18,7 +18,7 @@ export function TabLayout() {
     <>
       <Outlet />
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="mx-auto grid max-w-lg grid-cols-3">
+        <div className="mx-auto grid max-w-lg grid-cols-4">
           <Tab to="/" label={nl.tabs.closet} icon={<ClosetIcon className="size-6" />} />
           <Tab to="/basket" label={nl.tabs.basket} icon={<BasketIcon className="size-6" />} badge={basketCount} />
           <Tab
@@ -28,6 +28,7 @@ export function TabLayout() {
             badge={refreshCount}
             badgeUrgent
           />
+          <Tab to="/settings" label={nl.tabs.settings} icon={<SettingsIcon className="size-6" />} />
         </div>
       </nav>
     </>

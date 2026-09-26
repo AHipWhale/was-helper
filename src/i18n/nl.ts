@@ -40,6 +40,50 @@ export const nl = {
     closet: 'Kast',
     basket: 'Wasmand',
     refresh: 'Verschonen',
+    settings: 'Instellingen',
+  },
+
+  settings: {
+    title: 'Instellingen',
+    machineTitle: 'Wasmachine',
+    machineBody: 'De programma\'s van je eigen wasmachine. De planner kiest hieruit.',
+    checkNotice: 'Controleer deze lijst tegen de knop op je wasmachine en pas hem aan waar nodig.',
+    checkNoticeDetail:
+      'De namen op de knop kunnen per bouwjaar en taalinstelling afwijken, en niet alle temperaturen komen letterlijk uit de handleiding.',
+    markChecked: 'Lijst gecontroleerd',
+    addProgram: 'Programma toevoegen',
+    noPrograms: 'Nog geen programma\'s. Voeg de programma\'s van je wasmachine toe.',
+  },
+
+  program: {
+    newTitle: 'Nieuw programma',
+    editTitle: 'Programma bewerken',
+    name: 'Naam',
+    nameHint: 'Precies zoals op de knop van de machine.',
+    namePlaceholder: 'Bijv. Katoen',
+    fabricClass: 'Soort was',
+    fabricClassHint:
+      'De kwetsbaarste was die dit programma veilig aankan. Kies Handwas alleen als de machine echt een programma heeft dat zo heet.',
+    temps: 'Temperaturen',
+    tempsHint: 'Alle temperaturen die je bij dit programma kunt instellen.',
+    spin: 'Maximaal toerental',
+    spinUnit: 'toeren',
+    duration: 'Duur',
+    durationUnit: 'minuten',
+    note: 'Opmerking',
+    colorGroups: 'Alleen voor kleurgroep',
+    colorGroupsHint:
+      'Meestal leeg laten. Alleen voor een programma dat bij één kleur hoort, zoals "Donkere was".',
+    required: 'Nog in te vullen:',
+    problems: { name: 'Naam', tempOptions: 'Temperaturen' },
+    save: 'Opslaan',
+    saveError: 'Opslaan is mislukt. Probeer het opnieuw.',
+    delete: 'Verwijderen',
+    deleteConfirm: (name: string) => `Programma "${name}" verwijderen?`,
+    deleteConfirmBody: 'Je kunt het later opnieuw toevoegen.',
+    notFound: 'Dit programma bestaat niet meer.',
+    temp: (t: number) => `${t} °C`,
+    tempList: (temps: readonly number[]) => `${temps.join(' · ')} °C`,
   },
 
   laundry: {
