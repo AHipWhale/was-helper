@@ -1,15 +1,16 @@
-import { nl } from './i18n/nl';
+import { Route, Routes } from 'react-router';
+import { ClosetScreen } from './screens/ClosetScreen';
+import { ItemFormScreen } from './screens/ItemFormScreen';
 
 function App() {
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900">
-      <header className="bg-sky-700 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 text-white">
-        <h1 className="text-xl font-semibold">{nl.appName}</h1>
-      </header>
-      <main className="flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-[env(safe-area-inset-bottom)] text-center">
-        <p className="text-lg font-medium">{nl.home.emptyTitle}</p>
-        <p className="text-slate-500">{nl.home.emptyBody}</p>
-      </main>
+    <div className="min-h-dvh bg-slate-50 text-slate-900">
+      <Routes>
+        <Route path="/" element={<ClosetScreen />} />
+        <Route path="/items/new" element={<ItemFormScreen />} />
+        <Route path="/items/:id" element={<ItemFormScreen />} />
+        <Route path="*" element={<ClosetScreen />} />
+      </Routes>
     </div>
   );
 }

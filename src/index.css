@@ -7,5 +7,6 @@ body,
 }
 
 body {
+  background-color: var(--color-slate-50);
   -webkit-tap-highlight-color: transparent;
 }
