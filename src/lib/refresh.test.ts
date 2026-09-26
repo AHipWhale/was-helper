@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   calendarDaysBetween,
+  isRefreshDue,
   refreshStatus,
   sortByRefreshUrgency,
   suggestedRefreshInterval,
@@ -65,4 +66,23 @@ test('sorts overdue first, then unknown, then on time; skips items without inter
     sortByRefreshUrgency(items, now).map((r) => r.item.name),
     ['Theedoek', 'Dekbedovertrek', 'Hoeslaken', 'Badjas', 'Handdoek'],
   );
+});
+
+test('missing lastWashedAt gives unknown status without a day count, and is not due', () => {
+  const status = refreshStatus({ refreshIntervalDays: 14, lastWashedAt: undefined }, at(2026, 9, 26));
+  assert.equal(status?.kind, 'unknown');
+  assert.equal(status && 'daysAgo' in status, false);
+  assert.equal(isRefreshDue(status), false);
+});
+
+test('sorting works when no item has a lastWashedAt', () => {
+  const items = [
+    { name: 'Sloop', refreshIntervalDays: 14 },
+    { name: 'Hoeslaken', refreshIntervalDays: 14 },
+  ];
+  const rows = sortByRefreshUrgency(items, at(2026, 9, 26));
+  assert.deepEqual(rows.map((r) => [r.item.name, r.status.kind]), [
+    ['Hoeslaken', 'unknown'],
+    ['Sloop', 'unknown'],
+  ]);
 });
