@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { ChoiceChips, type Choice } from '../components/ChoiceChips';
 import { ColorSwatch } from '../components/ColorSwatch';
-import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PhotoInput } from '../components/PhotoInput';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { db } from '../db';
 import { useGoBack } from '../hooks/useGoBack';
+import { useNow } from '../hooks/useNow';
 import { categoryLabels, colorGroupLabels, fabricClassLabels, nl } from '../i18n/nl';
-import { createItem, deleteItem, updateItem, type ItemFields } from '../items';
+import { createItem, updateItem, type ItemFields } from '../items';
+import { suggestedRefreshInterval } from '../lib/refresh';
 import {
   CATEGORIES,
   COLOR_GROUPS,
@@ -35,6 +36,9 @@ interface FormState {
   ironMaxDots: TextileItem['ironMaxDots'];
   material: string;
   notes: string;
+  refreshIntervalDays?: number;
+  // Local date as YYYY-MM-DD, as used by <input type="date">; '' = unknown.
+  lastWashedDate: string;
 }
 
 const EMPTY_FORM: FormState = {
@@ -45,7 +49,22 @@ const EMPTY_FORM: FormState = {
   ironMaxDots: null,
   material: '',
   notes: '',
+  lastWashedDate: '',
 };
+
+function toDateInput(epoch: number | undefined): string {
+  if (epoch === undefined) return '';
+  const d = new Date(epoch);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+// Noon local time, so the date cannot shift to a neighbouring day.
+function fromDateInput(value: string): number | undefined {
+  const [y, m, d] = value.split('-').map(Number);
+  if (!y || !m || !d) return undefined;
+  return new Date(y, m - 1, d, 12).getTime();
+}
 
 function toFormState(item: TextileItem): FormState {
   return {
@@ -61,6 +80,8 @@ function toFormState(item: TextileItem): FormState {
     ironMaxDots: item.ironMaxDots,
     material: item.material ?? '',
     notes: item.notes ?? '',
+    refreshIntervalDays: item.refreshIntervalDays,
+    lastWashedDate: toDateInput(item.lastWashedAt),
   };
 }
 
@@ -104,11 +125,33 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
   const [form, setForm] = useState<FormState>(item ? toFormState(item) : EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  // New items get a suggested interval from their category until the user
+  // picks one themselves.
+  const [intervalTouched, setIntervalTouched] = useState(item !== undefined);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
   const missing = missingFields(form);
+  const now = useNow();
+
+  function setCategory(category: Category) {
+    setForm((f) => ({
+      ...f,
+      category,
+      refreshIntervalDays: intervalTouched ? f.refreshIntervalDays : suggestedRefreshInterval(category),
+    }));
+  }
+
+  function setRefreshInterval(days: number | undefined) {
+    setIntervalTouched(true);
+    set('refreshIntervalDays', days);
+  }
+
+  // Keep the exact stored time when the date was not changed.
+  const lastWashedAt =
+    item && form.lastWashedDate === toDateInput(item.lastWashedAt)
+      ? item.lastWashedAt
+      : fromDateInput(form.lastWashedDate);
 
   async function save() {
     const { category, colorGroup, maxTempC, fabricClass } = form;
@@ -127,6 +170,8 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
       tumbleDryAllowed: item?.tumbleDryAllowed ?? null,
       material: optionalText(form.material),
       notes: optionalText(form.notes),
+      refreshIntervalDays: form.refreshIntervalDays,
+      lastWashedAt,
     };
     setSaving(true);
     setSaveError(false);
@@ -139,12 +184,6 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
       setSaveError(true);
       setSaving(false);
     }
-  }
-
-  async function remove() {
-    if (!item) return;
-    await deleteItem(item.id);
-    onDone();
   }
 
   return (
@@ -181,7 +220,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
             label={nl.form.category}
             options={CATEGORIES.map((c) => ({ value: c, label: categoryLabels[c] }))}
             value={form.category}
-            onChange={(v) => set('category', v)}
+            onChange={setCategory}
           />
         </Field>
 
@@ -246,6 +285,48 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
+        <Field label={nl.form.refreshInterval} hint={nl.form.refreshIntervalHint}>
+          <ChoiceChips
+            label={nl.form.refreshInterval}
+            options={[
+              { value: undefined, label: nl.form.refreshNone },
+              ...REFRESH_PRESETS.map((d) => ({ value: d, label: nl.form.refreshDays(d) })),
+            ]}
+            value={form.refreshIntervalDays}
+            onChange={setRefreshInterval}
+          />
+          {form.refreshIntervalDays !== undefined && (
+            <label className="flex items-center gap-2">
+              {nl.form.refreshEvery}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={365}
+                value={form.refreshIntervalDays}
+                onChange={(e) => {
+                  const days = Math.round(Number(e.target.value));
+                  if (days >= 1 && days <= 365) setRefreshInterval(days);
+                }}
+                className={`${inputClass} w-20 text-center`}
+              />
+              {nl.form.refreshEveryUnit}
+            </label>
+          )}
+        </Field>
+
+        {form.refreshIntervalDays !== undefined && (
+          <Field label={nl.form.lastRefreshed} hint={nl.form.lastRefreshedHint}>
+            <input
+              type="date"
+              value={form.lastWashedDate}
+              max={toDateInput(now)}
+              onChange={(e) => set('lastWashedDate', e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+        )}
+
         <Field label={nl.form.material}>
           <input
             value={form.material}
@@ -263,16 +344,6 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
             className={`${inputClass} py-2`}
           />
         </Field>
-
-        {item && (
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            className="min-h-12 rounded-xl border border-red-200 bg-white font-semibold text-red-700 active:bg-red-50"
-          >
-            {nl.form.delete}
-          </button>
-        )}
 
         <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur">
           <div className="mx-auto max-w-lg">
@@ -293,18 +364,11 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
         </div>
       </form>
 
-      {confirmDelete && item && (
-        <ConfirmDialog
-          title={nl.form.deleteConfirm(item.name)}
-          body={nl.form.deleteConfirmBody}
-          confirmLabel={nl.form.delete}
-          onConfirm={() => void remove()}
-          onCancel={() => setConfirmDelete(false)}
-        />
-      )}
     </>
   );
 }
+
+const REFRESH_PRESETS = [4, 7, 14];
 
 const IRON_OPTIONS: Choice<TextileItem['ironMaxDots']>[] = [
   { value: null, label: nl.form.ironUnknown },

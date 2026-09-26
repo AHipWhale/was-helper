@@ -36,6 +36,50 @@ export const nl = {
   back: 'Terug',
   cancel: 'Annuleren',
 
+  tabs: {
+    closet: 'Kast',
+    basket: 'Wasmand',
+    refresh: 'Verschonen',
+  },
+
+  laundry: {
+    worn: 'Gedragen +1',
+    toBasket: 'In wasmand',
+    toCloset: 'Terug naar kast',
+    washed: 'Gewassen',
+    refreshed: 'Verschoond',
+    inBasket: 'In de wasmand',
+    inCloset: 'In de kast',
+    wearCount: (n: number) =>
+      n === 0 ? 'Nog niet gedragen sinds de laatste wasbeurt' : `${n}× gedragen sinds de laatste wasbeurt`,
+    wearCountShort: (n: number) => `${n}× gedragen`,
+    lastWashed: (days: number) => `Laatst gewassen ${daysAgo(days)}`,
+    neverWashed: 'Nog geen wasbeurt vastgelegd',
+  },
+
+  basket: {
+    title: 'Wasmand',
+    emptyTitle: 'De wasmand is leeg',
+    emptyBody: 'Leg items in de wasmand vanuit de kast.',
+  },
+
+  refresh: {
+    title: 'Verschonen',
+    emptyTitle: 'Nog niets met een verschoningsritme',
+    emptyBody: 'Geef handdoeken en beddengoed een ritme bij het bewerken van het item.',
+    ago: (days: number) => daysAgo(days),
+    every: (days: number) => `elke ${days} dagen`,
+    due: 'Tijd om te verschonen',
+    overdue: (days: number) => `${days} ${days === 1 ? 'dag' : 'dagen'} over tijd`,
+    dueIn: (days: number) => (days === 1 ? 'Nog 1 dag' : `Nog ${days} dagen`),
+    unknown: 'Wanneer voor het laatst verschoond?',
+    setDate: 'Datum invullen',
+  },
+
+  detail: {
+    edit: 'Bewerken',
+  },
+
   closet: {
     title: 'Kast',
     add: 'Toevoegen',
@@ -46,6 +90,11 @@ export const nl = {
     emptyBody: 'Voeg je eerste kledingstuk of handdoek toe.',
     noMatches: 'Niets gevonden met deze filters.',
     clearFilters: 'Filters wissen',
+    all: 'Alles',
+    clean: 'Schoon',
+    dirty: 'In wasmand',
+    toBasket: (name: string) => `${name} in de wasmand`,
+    toCloset: (name: string) => `${name} terug naar de kast`,
     count: (n: number) => (n === 1 ? '1 item' : `${n} items`),
     notFound: 'Dit item bestaat niet meer.',
   },
@@ -79,6 +128,15 @@ export const nl = {
     material: 'Materiaal',
     materialPlaceholder: 'Bijv. 98% katoen, 2% elastaan',
     notes: 'Notities',
+    refreshInterval: 'Verschoningsritme',
+    refreshIntervalHint:
+      'Voor handdoeken, theedoeken en beddengoed: na hoeveel dagen wil je ze verschonen? Kleding laat je op "Geen".',
+    refreshNone: 'Geen',
+    refreshDays: (n: number) => `${n} dagen`,
+    refreshEvery: 'Elke',
+    refreshEveryUnit: 'dagen',
+    lastRefreshed: 'Laatst verschoond',
+    lastRefreshedHint: 'Laat leeg als je het niet meer weet.',
     required: 'Nog in te vullen:',
     save: 'Opslaan',
     saving: 'Opslaan…',
@@ -88,3 +146,9 @@ export const nl = {
     deleteConfirmBody: 'Dit kan niet ongedaan worden gemaakt.',
   },
 } as const;
+
+function daysAgo(days: number): string {
+  if (days === 0) return 'vandaag';
+  if (days === 1) return 'gisteren';
+  return `${days} dagen geleden`;
+}
