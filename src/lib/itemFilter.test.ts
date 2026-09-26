@@ -3,16 +3,17 @@ import { test } from 'node:test';
 import type { Category, ColorGroup } from '../types.ts';
 import { EMPTY_FILTER, filterItems } from './itemFilter.ts';
 
-const item = (name: string, colorGroup: ColorGroup, category: Category, brand?: string) => ({
-  name,
-  colorGroup,
-  category,
-  brand,
-});
+const item = (
+  name: string,
+  colorGroup: ColorGroup,
+  category: Category,
+  brand?: string,
+  isDirty = false,
+) => ({ name, colorGroup, category, brand, isDirty });
 
 const items = [
   item('Chino lichtblauw', 'light', 'bottom', 'Uniqlo'),
-  item('Zwarte jeans', 'dark', 'bottom', "Levi's"),
+  item('Zwarte jeans', 'dark', 'bottom', "Levi's", true),
   item('Crème trui', 'light', 'knitwear'),
   item('badhanddoek wit', 'white', 'towel'),
 ];
@@ -57,4 +58,9 @@ test('does not mutate the input', () => {
   const copy = [...items];
   filterItems(items, EMPTY_FILTER);
   assert.deepEqual(items, copy);
+});
+
+test('filters on dirty state', () => {
+  assert.deepEqual(names(filterItems(items, { ...EMPTY_FILTER, dirty: true })), ['Zwarte jeans']);
+  assert.equal(filterItems(items, { ...EMPTY_FILTER, dirty: false }).length, 3);
 });
