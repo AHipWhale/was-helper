@@ -277,3 +277,36 @@ schenden. Bestaande Blob-foto's worden bij het opstarten eenmalig omgezet
 want anders blijft het item onbewerkbaar.
 
 **Zet hier geen `Blob` terug**, ook niet als dat netter lijkt.
+
+### 2026-09-26 — Startlijst eenmalig laden, controle expliciet afvinken
+
+De startlijst uit SPEC §4.3 wordt bij het opstarten één keer in de database gezet,
+gemarkeerd met `programs:seeded` in de `settings`-tabel. Er is bewust geen
+controle "is de lijst leeg?": wie alle programma's verwijdert, krijgt de startlijst
+niet ongevraagd terug. Dexie's `populate` is niet gebruikt, omdat die alleen draait
+bij een nieuwe database en bestaande installaties (fase 1 tot 3) dan niets zouden
+krijgen.
+
+De melding *"Controleer deze lijst tegen de knop op je wasmachine"* blijft staan
+tot de gebruiker op "Lijst gecontroleerd" tikt (`programs:checked`). Zo is het
+fase 4-criterium "eigen machine ingevoerd en gecontroleerd" iets wat de app ook
+echt weet, in plaats van een melding die na één keer tonen verdwijnt.
+
+### 2026-09-26 — Programmalijst gesorteerd van ruw naar zacht
+
+`WashProgram` heeft geen volgordeveld, en er is geen reden om er een toe te voegen.
+De lijst wordt gesorteerd op stofklasse (Katoen, Synthetisch, Fijne was, Wol,
+Handwas) en daarbinnen op naam. Dat volgt dezelfde rangorde als de planner (§6.2),
+dus wat bovenaan staat is ook wat de planner als eerste overweegt.
+
+Gevolg: "Baby Care" en "Eco 40-60" staan alfabetisch boven "Katoen". Wil de
+eigenaar een eigen volgorde, dan is een `sortOrder`-veld een kleine uitbreiding
+zonder migratie.
+
+### 2026-09-26 — Handwas blijft kiesbaar in het programmaformulier
+
+Het formulier biedt alle vijf stofklassen, ook Handwas. Een volgende machine kan
+een echt handwasprogramma hebben, en het formulier mag dat niet onmogelijk maken.
+De hint onder het veld zegt dat Handwas alleen gekozen moet worden als de knop op
+de machine echt zo heet. Een unit test bewaakt dat de startlijst voor deze machine
+geen handwasprogramma bevat (zie het item over de LG GC3M108N3 hierboven).
