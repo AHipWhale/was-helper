@@ -63,8 +63,8 @@ interface TextileItem {
   category: Category;
   brand?: string;
 
-  photo?: Blob;                 // thumbnail, zie §7
-  labelPhoto?: Blob;            // foto van het waslabel, zie §7
+  photo?: ArrayBuffer;          // thumbnail als JPEG-bytes, zie §7
+  labelPhoto?: ArrayBuffer;     // foto van het waslabel als JPEG-bytes, zie §7
 
   colorGroup: ColorGroup;
   maxTempC: 30 | 40 | 60 | 95 | null;   // null = geen machinewas

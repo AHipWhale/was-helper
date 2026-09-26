@@ -244,3 +244,36 @@ vooruitbouwen. Tot die tijd zet de gebruiker items met de hand op gewassen.
 Zodra de planner er is, wordt een lading afvinken de hoofdroute. De losse knop per
 item kan dan blijven voor wat buiten de planner om gewassen wordt, maar dat is een
 beslissing voor fase 5, niet nu.
+
+### 2026-09-26 — Foto's als bytes, niet als Blob
+
+Oorspronkelijk stond `photo` als `Blob` op het item. Op de iPhone ging de foto
+kapot zodra een item in de wasmand werd gelegd (`WebKitBlobResource error 1`), en
+daarna faalde elke volgende schrijfactie op dat item met *"Error preparing
+Blob/File data to be stored in object store"*. Het item zat dan vast.
+
+De oorzaak zit in WebKit: een Blob die in IndexedDB staat, raakt af en toe
+beschadigd als zijn record opnieuw wordt weggeschreven. Elke wasmandactie
+(`db.items.update`) schrijft het hele record opnieuw, inclusief de foto. Is de Blob
+eenmaal stuk, dan probeert elke volgende update die kapotte Blob terug te schrijven,
+en dat mislukt. Het was toeval welk item het trof. Het had niets met beddengoed of
+het verschoningsritme te maken, en ook niets met object-URL's: met intrekken
+uitgeschakeld gebeurde het net zo vaak.
+
+In een test in WebKit bleef ongeveer de helft van de foto's na een paar
+wasmandacties onleesbaar. Dat geldt ook als de Blob eerst gekopieerd wordt.
+Opgeslagen als `ArrayBuffer`: nul van dertig. WebKit slaat bytes op in het record
+zelf, zonder de aparte bestandsopslag voor Blobs waar het misgaat.
+
+Dus: foto's staan als JPEG-bytes in IndexedDB. Elk component dat een foto toont,
+maakt er zelf een Blob en object-URL van en trekt die alleen zelf in, bij unmount.
+Er staat nergens meer een Blob in de database, dus toekomstige code die records
+herschrijft (import, planner) kan hier niet meer over struikelen.
+
+Een foto in een aparte tabel had ook gewerkt, maar alleen zolang niemand ooit een
+uit de database gelezen Blob terugschrijft. Die voorwaarde is te makkelijk te
+schenden. Bestaande Blob-foto's worden bij het opstarten eenmalig omgezet
+(`src/migrations.ts`). Een foto die al onleesbaar is, wordt daarbij verwijderd,
+want anders blijft het item onbewerkbaar.
+
+**Zet hier geen `Blob` terug**, ook niet als dat netter lijkt.
