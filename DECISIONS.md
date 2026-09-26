@@ -187,3 +187,60 @@ het zachtste programma dat de machine heeft.
 De gebruiker heeft geen droger. Waslabels bevatten de informatie wel, en die
 weggooien bij het scannen zou betekenen dat labels opnieuw gescand moeten worden
 als er ooit een droger komt. Dus: veld vastleggen, geen schermruimte aan besteden.
+
+### 2026-09-26 — Gewassen en Verschoond doen hetzelfde
+
+Beide knoppen zetten `isDirty` op `false`, `wearCount` op 0 en `lastWashedAt` op nu
+(`markWashed` in `src/lib/laundryState.ts`). Het zijn twee woorden voor één
+gebeurtenis: het item is gewassen. "Verschoond" is alleen het natuurlijkere woord
+voor handdoeken en beddengoed, en verschijnt bij items met een `refreshIntervalDays`.
+
+Daarnaast bestaat **Terug naar kast**, en dat is iets anders: het haalt een item uit
+de wasmand zonder dat het gewassen is, bijvoorbeeld als het er per ongeluk in lag.
+Daarom blijven draagteller en wasdatum dan staan. Wie die twee samenvoegt, krijgt
+een wasdatum die niet klopt en een verschoningsoverzicht dat liegt.
+
+### 2026-09-26 — Draagteller en wasmand staan los van elkaar
+
+"Gedragen +1" verhoogt alleen `wearCount`, "In wasmand" zet alleen `isDirty`. In de
+wasmand leggen telt niet automatisch als een keer gedragen.
+
+Een koppeling zou gokken naar gedrag: soms gaat iets de mand in na één keer dragen,
+soms na vijf, soms zonder gedragen te zijn (gemorst, of het lag lang ongebruikt).
+Losse handelingen houden de teller eerlijk. Moet het ooit samen, dan hoort dat een
+expliciete keuze van de eigenaar te zijn.
+
+### 2026-09-26 — Geen categorie voor theedoeken
+
+SPEC §4.5 noemt een standaardritme van 4 dagen voor theedoeken, maar `Category` kent
+geen theedoek. In plaats van het datamodel uit te breiden biedt het formulier 4, 7
+en 14 dagen als snelkeuze. Een theedoek voer je in als Handdoek en je tikt op
+"4 dagen". Alleen Handdoek (7) en Beddengoed (14) krijgen automatisch een voorstel.
+
+Blijkt dat onhandig, dan is een categorie `teaTowel` een kleine wijziging:
+`CATEGORIES` in `src/types.ts`, het label in `nl.ts` en een regel in
+`suggestedRefreshInterval`. Geen databasemigratie nodig, want categorie is een
+gewone string.
+
+### 2026-09-26 — Verschoningsritme telt kalenderdagen
+
+SPEC §4.5 schrijft `(nu - lastWashedAt) / dag`. Letterlijk genomen is een handdoek
+die zondagavond om tien uur verschoond is de volgende zondagochtend pas 6,5 dag oud
+en dus nog niet aan de beurt. Zo denkt niemand erover: het is dezelfde weekdag, dus
+het is tijd.
+
+Daarom telt `calendarDaysBetween` in `src/lib/refresh.ts` het aantal
+kalenderovergangen in lokale tijd, via de UTC-waarde van de lokale datum zodat
+zomer- en wintertijd het getal niet verschuiven. De drempels (1× en 1,5× het
+interval) zijn ongewijzigd uit de SPEC overgenomen. Een handmatig ingevulde datum
+wordt om 12:00 lokale tijd opgeslagen, zodat hij nooit naar een buurdag schuift.
+
+### 2026-09-26 — Handmatig afvinken in de wasmand tot fase 5
+
+De wasmand heeft per item een knop **Gewassen**, en nog geen knop "Ladingen
+samenstellen". Die knop hoort bij de planner in fase 5, en de werkwijze is: niet
+vooruitbouwen. Tot die tijd zet de gebruiker items met de hand op gewassen.
+
+Zodra de planner er is, wordt een lading afvinken de hoofdroute. De losse knop per
+item kan dan blijven voor wat buiten de planner om gewassen wordt, maar dat is een
+beslissing voor fase 5, niet nu.
