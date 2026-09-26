@@ -24,7 +24,7 @@ import {
 // Required choices start out undefined so nothing is saved by accident on a
 // default value. maxTempC null is a real choice: "not in the machine".
 interface FormState {
-  photo?: Blob;
+  photo?: ArrayBuffer;
   name: string;
   brand: string;
   category?: Category;

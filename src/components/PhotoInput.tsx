@@ -4,8 +4,8 @@ import { THUMBNAIL, scaleImage } from '../lib/image';
 import { Thumbnail } from './Thumbnail';
 
 interface Props {
-  photo: Blob | undefined;
-  onChange: (photo: Blob | undefined) => void;
+  photo: ArrayBuffer | undefined;
+  onChange: (photo: ArrayBuffer | undefined) => void;
 }
 
 // Camera or library input. The chosen image is scaled to a thumbnail right away,
@@ -21,7 +21,8 @@ export function PhotoInput({ photo, onChange }: Props) {
     setBusy(true);
     setError(false);
     try {
-      onChange(await scaleImage(file, THUMBNAIL));
+      const scaled = await scaleImage(file, THUMBNAIL);
+      onChange(await scaled.arrayBuffer());
     } catch (e) {
       console.error(e);
       setError(true);

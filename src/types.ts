@@ -30,8 +30,10 @@ export interface TextileItem {
   category: Category;
   brand?: string;
 
-  photo?: Blob;
-  labelPhoto?: Blob;
+  // JPEG bytes, not a Blob: WebKit intermittently corrupts Blobs stored in
+  // IndexedDB when their record is rewritten. See DECISIONS.md.
+  photo?: ArrayBuffer;
+  labelPhoto?: ArrayBuffer;
 
   colorGroup: ColorGroup;
   maxTempC: (typeof MAX_TEMPS)[number] | null; // null = no machine wash

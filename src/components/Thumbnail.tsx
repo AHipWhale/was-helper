@@ -1,12 +1,12 @@
-import { useObjectUrl } from '../hooks/useObjectUrl';
+import { usePhotoUrl } from '../hooks/usePhotoUrl';
 
 interface Props {
-  photo: Blob | undefined;
+  photo: ArrayBuffer | undefined;
   className?: string;
 }
 
 export function Thumbnail({ photo, className = '' }: Props) {
-  const url = useObjectUrl(photo);
+  const url = usePhotoUrl(photo);
   return (
     <div className={`overflow-hidden rounded-lg bg-slate-200 ${className}`}>
       {url ? (
