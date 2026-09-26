@@ -1,22 +1,28 @@
 // Data model, see SPEC.md §4.
 
-export type ColorGroup = 'white' | 'light' | 'dark' | 'red';
+export const COLOR_GROUPS = ['white', 'light', 'dark', 'red'] as const;
+export type ColorGroup = (typeof COLOR_GROUPS)[number];
 
-// Ordered by fragility, see SPEC.md §6.2.
-export type FabricClass = 'cotton' | 'synthetic' | 'delicate' | 'wool' | 'handwash';
+// Ordered from rough to fragile, see SPEC.md §6.2.
+export const FABRIC_CLASSES = ['cotton', 'synthetic', 'delicate', 'wool', 'handwash'] as const;
+export type FabricClass = (typeof FABRIC_CLASSES)[number];
 
-export type Category =
-  | 'top'
-  | 'bottom'
-  | 'dress'
-  | 'outerwear'
-  | 'knitwear'
-  | 'underwear'
-  | 'socks'
-  | 'sportswear'
-  | 'towel'
-  | 'bedding'
-  | 'other';
+export const CATEGORIES = [
+  'top',
+  'bottom',
+  'dress',
+  'outerwear',
+  'knitwear',
+  'underwear',
+  'socks',
+  'sportswear',
+  'towel',
+  'bedding',
+  'other',
+] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export const MAX_TEMPS = [30, 40, 60, 95] as const;
 
 export interface TextileItem {
   id: string;
@@ -28,7 +34,7 @@ export interface TextileItem {
   labelPhoto?: Blob;
 
   colorGroup: ColorGroup;
-  maxTempC: 30 | 40 | 60 | 95 | null; // null = no machine wash
+  maxTempC: (typeof MAX_TEMPS)[number] | null; // null = no machine wash
   fabricClass: FabricClass;
 
   washSeparately: boolean;
