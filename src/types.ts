@@ -43,6 +43,8 @@ export interface TextileItem {
   wearCount: number;
   lastWashedAt?: number;
 
+  refreshIntervalDays?: number; // see SPEC.md §4.5
+
   createdAt: number;
   updatedAt: number;
 }
@@ -54,6 +56,7 @@ export interface WashProgram {
   tempOptions: number[];
   maxSpinRpm?: number;
   durationMin?: number;
+  preferredColorGroups?: ColorGroup[]; // preference hint, not a filter
   note?: string;
 }
 

@@ -1,7 +1,7 @@
 import { Dexie, type EntityTable } from 'dexie';
 import type { Setting, TextileItem, WashLoad, WashProgram } from './types';
 
-export const db = new Dexie('was-helper') as Dexie & {
+export const db = new Dexie('wasbeheer-db') as Dexie & {
   items: EntityTable<TextileItem, 'id'>;
   programs: EntityTable<WashProgram, 'id'>;
   loads: EntityTable<WashLoad, 'id'>;
