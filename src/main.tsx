@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router'
 import './index.css'
 import App from './App.tsx'
 import { migratePhotoBlobsToBytes } from './migrations.ts'
+import { seedProgramsOnce } from './programs.ts'
 
 function render() {
   createRoot(document.getElementById('root')!).render(
@@ -15,8 +16,9 @@ function render() {
   )
 }
 
-// A failed migration must not keep the app from starting; it is retried on the
-// next launch.
-migratePhotoBlobsToBytes()
-  .catch((error: unknown) => console.error('Photo migration failed', error))
-  .finally(render)
+// A failed startup step must not keep the app from starting; both are retried
+// on the next launch.
+Promise.all([
+  migratePhotoBlobsToBytes().catch((error: unknown) => console.error('Photo migration failed', error)),
+  seedProgramsOnce().catch((error: unknown) => console.error('Seeding programs failed', error)),
+]).finally(render)

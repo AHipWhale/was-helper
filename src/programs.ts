@@ -1,0 +1,40 @@
+import { db } from './db';
+import { LG_GC3M108N3_PROGRAMS, normalizeTemps, type ProgramFields } from './lib/programs';
+
+// Keys in the settings table.
+const SEEDED_KEY = 'programs:seeded';
+const CHECKED_KEY = 'programs:checked';
+
+// Fills the program list with the start list on first use. Runs once: a user
+// who deletes every program does not get the start list back uninvited.
+export async function seedProgramsOnce(): Promise<void> {
+  await db.transaction('rw', db.programs, db.settings, async () => {
+    if (await db.settings.get(SEEDED_KEY)) return;
+    await db.programs.bulkAdd(LG_GC3M108N3_PROGRAMS.map((p) => ({ ...p, id: crypto.randomUUID() })));
+    await db.settings.put({ key: SEEDED_KEY, value: true });
+  });
+}
+
+// Whether the user has confirmed the list against the machine (SPEC.md §4.3).
+export async function isProgramListChecked(): Promise<boolean> {
+  return (await db.settings.get(CHECKED_KEY))?.value === true;
+}
+
+export async function markProgramListChecked(): Promise<void> {
+  await db.settings.put({ key: CHECKED_KEY, value: true });
+}
+
+export async function createProgram(fields: ProgramFields): Promise<string> {
+  const id = crypto.randomUUID();
+  await db.programs.add({ ...fields, tempOptions: normalizeTemps(fields.tempOptions), id });
+  return id;
+}
+
+// Keys present in `fields` with value undefined clear that field.
+export async function updateProgram(id: string, fields: ProgramFields): Promise<void> {
+  await db.programs.put({ ...fields, tempOptions: normalizeTemps(fields.tempOptions), id });
+}
+
+export function deleteProgram(id: string): Promise<void> {
+  return db.programs.delete(id);
+}
