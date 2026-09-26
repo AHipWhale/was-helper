@@ -39,6 +39,23 @@ onderhoud dat de eigenaar er niet bij wil.
    altijd. Deze regel zit in de kern van de planner; niet omdraaien.
 6. **Destructieve acties vragen bevestiging.** Verwijderen van een item of het
    importeren van een back-up overschrijft data en moet expliciet bevestigd worden.
+7. **De app draait op een subpad**, niet op de root. Zie SPEC §10.1. `base` in
+   `vite.config.ts`, `start_url` en `scope` in het manifest moeten alle drie
+   `/was-helper/` zijn. Gebruik `HashRouter`, geen `BrowserRouter`.
+8. **De origin wordt gedeeld met andere GitHub Pages-projecten.** Zie SPEC §10.2.
+   De Dexie-database heet `wasbeheer-db`, alles in localStorage krijgt het prefix
+   `wasbeheer:`. Nooit generieke sleutelnamen gebruiken.
+
+## Deployment
+
+Project site op GitHub Pages: `https://ahipwhale.github.io/was-helper/`.
+Build op push naar `main` via GitHub Actions.
+
+## De wasmachine
+
+LG GC3M108N3, 8 kg, 1400 toeren. De programmalijst staat in SPEC §4.3 en is de
+standaardinhoud van de instellingen. Belangrijk: deze machine heeft **geen**
+Donkere was, Dekbed, Anti-Allergie, Stoom of Handwas-programma. Verzin die niet.
 
 ## Taal
 

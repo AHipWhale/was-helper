@@ -90,6 +90,98 @@ variabelenamen maken de code echter lastiger te lezen voor tooling en voor ieder
 die er later naar kijkt, inclusief taalmodellen. Vandaar de scheiding, met alle
 UI-teksten in `src/i18n/nl.ts`.
 
+### 2026-09-26 — Project site op GitHub Pages, met hash-routing
+
+Gekozen op verzoek van de eigenaar: de app draait op
+`<gebruiker>.github.io/<repo>/` en niet op de user site op de root.
+
+Hash-routing is geen stijlkeuze maar een noodzaak. GitHub Pages heeft geen
+SPA-fallback, dus een harde refresh op een subpad geeft een 404. De gangbare
+oplossing is een `404.html` die terugschrijft naar `index.html`, maar dat gedraagt
+zich onvoorspelbaar zodra er een service worker in het spel is. Er zijn hier geen
+deelbare URL's en geen SEO, dus hash-routing kost niets.
+
+Verander `base` in `vite.config.ts` niet los van `start_url` en `scope` in het
+manifest. Die drie horen bij elkaar; eentje vergeten geeft een witte pagina of een
+beginschermicoon dat de verkeerde pagina opent.
+
+### 2026-09-26 — Gedeelde origin geaccepteerd, met naamgevingsdiscipline
+
+Een project site deelt zijn origin met alle andere GitHub Pages-projecten van
+dezelfde gebruiker. Browseropslag is per origin, dus IndexedDB, localStorage, het
+quotum en de persist-toekenning worden gedeeld. Een ander eigen project kan de
+kledingdata en de API-key lezen of wissen.
+
+Dit is bewust geaccepteerd omdat het allemaal projecten van dezelfde persoon zijn
+en er dus niets naar buiten lekt. De prijs is naamgevingsdiscipline: `wasbeheer-db`
+en het prefix `wasbeheer:`. Generieke sleutelnamen zijn hier een reëel risico op
+dataverlies, niet alleen slordigheid.
+
+Cloudflare Pages lost dit structureel op met een eigen subdomein per project. Is
+overwogen en afgewezen ten gunste van GitHub Pages; de migratie kost alleen een
+wijziging in `base` en het manifest, mocht dit ooit gaan knellen.
+
+### 2026-09-26 — Verschoningsritme in plaats van sets
+
+De eerste gedachte was om beddengoed als set te modelleren (hoeslaken +
+dekbedovertrek + slopen als groep). De eigenaar gaf aan dat niet nodig te hebben;
+wat hij wil weten is hoe lang geleden hij verschoond heeft en wanneer het weer tijd
+is.
+
+Dat is een fundamenteel ander model. De vuil/schoon-cyclus werkt voor kleding, die
+je draagt en in de wasmand gooit, maar niet voor een dekbedovertrek dat direct na
+het wassen weer op het bed ligt. Vandaar `refreshIntervalDays` plus een
+"Verschoond"-knop die de teller reset zonder dat het item ooit door de wasmand gaat.
+
+Een set is daarmee gewoon een invoerkeuze: één item "Beddengoed blauw" als je ze
+altijd samen wast, of losse items als je dat liever wilt. Geen entiteit nodig.
+
+### 2026-09-26 — Standaardprogramma's van de LG zijn een voorstel, geen waarheid
+
+Bekend was alleen "LG Inverter Direct Drive 8 kg", wat de opdruk op de voorkant is
+en geen typenummer. LG's 8kg-reeks verschilt onderling wezenlijk: het ene model
+heeft Fijne Was en Wol, het andere heeft die juist niet maar wel Donkere was,
+Dekbed en Baby Care.
+
+De lijst in SPEC §4.3 is daarom expliciet een startpunt dat de gebruiker controleert
+tegen de knop op de machine, en de app zegt dat er ook bij.
+
+Het `preferredColorGroups`-veld komt hieruit voort: een programma als LG's "Donkere
+was" correspondeert direct met een kleurgroep, en het zou zonde zijn als de planner
+dat niet zou kiezen. Het is een voorkeurshint, geen filter — een lading moet nooit
+falen omdat er geen programma met de juiste kleurhint bestaat.
+
+*Deels achterhaald door het item hieronder: het model is nu bekend.*
+
+### 2026-09-26 — Model is LG GC3M108N3, lijst uit drie bronnen
+
+Typenummer bevestigd door de eigenaar. De programmalijst in SPEC §4.3 komt uit
+LG's eigen specificatietabel voor dit model, gekruist met de programmalijst in de
+handleiding en een retailerspecificatie.
+
+De drie bronnen noemen dezelfde programma's onder verschillende namen — "Quick 30"
+tegenover "Korte was", "Fijne was" tegenover "Delicaat" tegenover "Delicate/silk" —
+wat precies de reden is dat de lijst in de app bewerkbaar blijft. Wat op de knop
+staat is wat telt, en dat weet alleen de eigenaar.
+
+Twee dingen die de planner raken:
+
+**Geen Donkere was.** LG's specificatietabel zet dit programma expliciet op `x` voor
+dit model. Daarmee heeft `preferredColorGroups` geen gebruiker meer. Het veld blijft
+in het datamodel omdat het niets kost en bij een volgende machine van pas kan komen,
+maar er hoort geen interface rond gebouwd te worden. Verwijder het ook niet, want dan
+moet de migratie later weer terug.
+
+**Geen Handwas-programma.** Alleen Wol. Gevolg: een lading met
+`fabricClass: 'handwash'` levert in §6.4 geen enkele kandidaat op, want de laagste
+rang die de machine bedient is `wool` (1) en handwas is (0). De planner verwijst dan
+door naar handwas in de wasbak.
+
+Dat is het juiste antwoord, geen randgeval dat gerepareerd moet worden. De verleiding
+zal zijn om Wol als handwas-programma te registreren omdat het er zacht genoeg
+uitziet. Niet doen: een label dat handwas voorschrijft sluit machinewas uit, ook op
+het zachtste programma dat de machine heeft.
+
 ### 2026-09-26 — Droger wel in het model, niet in de interface
 
 De gebruiker heeft geen droger. Waslabels bevatten de informatie wel, en die

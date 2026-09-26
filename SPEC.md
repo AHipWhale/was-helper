@@ -82,6 +82,8 @@ interface TextileItem {
   wearCount: number;            // sinds laatste wasbeurt
   lastWashedAt?: number;        // epoch ms
 
+  refreshIntervalDays?: number; // zie §4.5
+
   createdAt: number;
   updatedAt: number;
 }
@@ -111,14 +113,58 @@ interface WashProgram {
   tempOptions: number[];     // instelbare temperaturen, bijv. [20, 30, 40, 60]
   maxSpinRpm?: number;
   durationMin?: number;
+  preferredColorGroups?: ColorGroup[];  // zie hieronder
   note?: string;
 }
 ```
 
-Bij eerste gebruik wordt een generieke set voorgesteld (Katoen, Katoen Eco,
-Synthetisch/Kreukherstellend, Fijne was, Wol/Handwas, Snelwas 30) die de gebruiker
-kan aanpassen aan de eigen machine. De programmalijst is volledig bewerkbaar:
-toevoegen, hernoemen, verwijderen.
+`preferredColorGroups` is een voorkeurshint, geen beperking. Sommige machines hebben
+een programma dat direct met een kleurgroep correspondeert, zoals LG's "Donkere was".
+Komt de kleurgroep van een lading voor in dit veld, dan krijgt dat programma voorrang
+boven een even geschikt algemeen programma. Is het veld leeg, dan geldt het programma
+voor alle kleurgroepen.
+
+**Deze machine heeft geen kleurgebonden programma** (zie de startlijst hieronder), dus
+het veld blijft in de praktijk leeg. Het mechanisme blijft in het datamodel omdat het
+gratis is en bij een volgende machine wel van pas kan komen. Bouw er geen zichtbare
+interface rond; het is een optioneel veld in het programmaformulier, niets meer.
+
+De programmalijst is volledig bewerkbaar: toevoegen, hernoemen, verwijderen,
+temperatuuropties aanpassen.
+
+#### Startlijst — LG GC3M108N3
+
+De machine is een LG GC3M108N3: voorlader, 8 kg, 1400 toeren, Inverter Direct Drive,
+met ThinQ maar zonder stoom. De programma's hieronder komen uit LG's eigen
+specificatietabel en uit de programmalijst in de handleiding.
+
+Wat deze machine **niet** heeft: Donkere was, Dekbed, Anti-Allergie, Stoom,
+TurboWash, Download-programma. Bouw daar dus niets op.
+
+| Programma | fabricClass | tempOptions | Opmerking |
+|---|---|---|---|
+| Katoen | cotton | 20, 30, 40, 60, 95 | het werkprogramma voor handdoeken en beddengoed |
+| Eco 40-60 | cotton | 40, 60 | vast programma, lange duur, laagste verbruik |
+| Gemengde stof (Mix) | synthetic | 20, 30, 40 | |
+| Easy Care | synthetic | 20, 30, 40 | kreukarm |
+| Intensief / Outdoor | synthetic | 20, 30, 40 | klasse te controleren, zie §11 |
+| Sport | synthetic | 20, 30, 40 | |
+| Quick 30 | synthetic | 20, 30 | kleine, licht vuile lading |
+| Baby Care | cotton | 40, 60 | hygiënewas op hogere temperatuur |
+| Fijne was / Zijde | delicate | 20, 30 | |
+| Wol | wool | 20, 30 | |
+
+Toon bij eerste gebruik alsnog: *"Controleer deze lijst tegen de knop op je
+wasmachine en pas hem aan waar nodig."* De namen op de knop kunnen per bouwjaar en
+per taalinstelling afwijken, en de temperatuurbereiken komen niet allemaal letterlijk
+uit de handleiding.
+
+**Let op: er is geen Handwas-programma.** De machine heeft alleen Wol. Dat betekent
+dat een lading met `fabricClass: 'handwash'` geen enkele kandidaat oplevert in §6.4,
+waardoor de planner correct doorverwijst naar handwas in de wasbak. Dat is gewenst
+gedrag, geen bug — repareer het niet door Wol als handwas-programma te registreren.
+
+Trommelreiniging is geen wasprogramma en hoort niet in de lijst.
 
 ### 4.4 `WashLoad`
 
@@ -137,6 +183,45 @@ interface WashLoad {
 }
 ```
 
+### 4.5 Verschoningsritme
+
+Handdoeken en beddengoed werken anders dan kleding. Je "draagt" ze niet, je gebruikt
+ze continu, en ze gaan direct na het wassen weer terug op het bed of aan het haakje.
+De vuil/schoon-cyclus van §4.1 past daar slecht op. Wat je wilt weten is: *hoe lang
+is het geleden dat ik dit verschoond heb, en is het weer tijd?*
+
+Daarvoor is `refreshIntervalDays`. Staat het veld ingevuld, dan doet het item mee in
+het verschoningsoverzicht (§5, scherm 6). Standaardvoorstellen bij het aanmaken:
+
+- Handdoek: 7 dagen
+- Beddengoed: 14 dagen
+- Theedoek: 4 dagen
+
+Alle drie zijn voorstellen die de gebruiker per item kan overschrijven. Is het veld
+leeg, dan gedraagt het item zich als gewone kleding.
+
+Berekening: `dagenGeleden = (nu - lastWashedAt) / dag`. Status:
+
+- `< interval` → op tijd
+- `>= interval` → tijd om te verschonen
+- `>= interval * 1.5` → ruim over tijd, opvallender tonen
+- `lastWashedAt` ontbreekt → onbekend, vraag de gebruiker een datum in te vullen
+
+Twee manieren om de teller te resetten:
+
+1. Via de planner, als het item in een afgevinkte lading zat.
+2. Via een knop **"Verschoond"** op het item zelf, die `lastWashedAt` op nu zet en
+   `isDirty` op `false`. Nodig omdat beddengoed vaak gewassen wordt zonder dat het
+   ooit via de wasmand loopt.
+
+Daarnaast moet `lastWashedAt` handmatig op een datum in het verleden gezet kunnen
+worden, zodat de gebruiker bij het invoeren van een item meteen kan vastleggen
+wanneer het voor het laatst verschoond is.
+
+Sets (dekbedovertrek, hoeslaken, slopen) worden niet als entiteit gemodelleerd. De
+gebruiker voert ze als losse items in, of als één item "Beddengoed blauw" als hij ze
+toch altijd samen wast. Dat is een invoerkeuze, geen datamodel.
+
 ---
 
 ## 5. Schermen
@@ -152,6 +237,11 @@ interface WashLoad {
    "Gewassen" die de items op schoon zet.
 5. **Instellingen** — API-key, programmalijst van de wasmachine, export, import,
    opslagstatus (§7.3).
+6. **Verschonen** — overzicht van alle items met een `refreshIntervalDays`,
+   gesorteerd op hoe ver over tijd ze zijn. Per item: naam, thumbnail, aantal dagen
+   geleden, en een knop "Verschoond". Items die over tijd zijn staan bovenaan en
+   zijn visueel gemarkeerd. Dit scherm is het eerste wat je opent om te zien of je
+   bed moet worden verschoond, dus houd het compact en scanbaar.
 
 Mobile-first. De app wordt bediend met één hand, staand bij de wasmachine.
 
@@ -352,8 +442,8 @@ Elke fase is afgerond als hij op de iPhone werkt. Niet vooruitbouwen.
 |---|---|---|
 | 1 | Projectopzet, Tailwind, Dexie, PWA-manifest, deploy naar GitHub Pages | De lege app staat op het beginscherm van de iPhone |
 | 2 | Item toevoegen met foto, schalen, opslaan, lijst met filters, bewerken, verwijderen | Tien items ingevoerd en teruggevonden na herstart |
-| 3 | Vuil/schoon, draagteller, wasmandscherm | Items kunnen heen en weer tussen kast en wasmand |
-| 4 | Programmalijst van de wasmachine in instellingen | Eigen machine ingevoerd |
+| 3 | Vuil/schoon, draagteller, wasmandscherm, verschoningsoverzicht (§4.5) | Items kunnen heen en weer tussen kast en wasmand, en het bed staat op de teller |
+| 4 | Programmalijst van de wasmachine in instellingen, met startlijst uit §4.3 | Eigen machine ingevoerd en gecontroleerd |
 | 5 | Planner: groeperen, temperatuur, programmavertaling, waarschuwingen, lading afvinken | Een echte wasbeurt is met de app gedraaid |
 | 6 | Export en import, opslagstatus, persist-verzoek, installatiemelding | Back-up gemaakt en op de MacBook teruggezet |
 | 7 | AI-labelscanner | Een label gescand en correct overgenomen |
@@ -371,9 +461,70 @@ leveren een voorstel dat de gebruiker kan overschrijven.
 
 ---
 
-## 10. Openstaande vragen
+## 10. Deployment
 
-- Welk merk en model wasmachine? Dan kan de standaardprogrammalijst vooraf ingevuld
-  worden in plaats van generiek.
-- Moet beddengoed als één item geteld worden of per onderdeel (hoeslaken, dekbedovertrek,
-  slopen)? Voorstel: per onderdeel, met de mogelijkheid ze als set te selecteren.
+De app draait als **project site** op GitHub Pages:
+`https://ahipwhale.github.io/was-helper/`. Niet als user site op de root.
+
+### 10.1 Subpad
+
+De app wordt niet vanaf `/` geserveerd. Drie plekken moeten dat weten:
+
+1. **`vite.config.ts`** — `base: '/was-helper/'`. Zonder dit verwijzen alle
+   asset-URL's in de build naar de root en krijg je een witte pagina.
+2. **Manifest** — `start_url` en `scope` moeten allebei `/was-helper/` zijn. Staat
+   `start_url` op `/`, dan opent het icoon op het beginscherm de verkeerde pagina.
+3. **Service worker** — `vite-plugin-pwa` leidt zijn scope af van `base`; zet die
+   dus correct en registreer de worker niet handmatig op een ander pad.
+
+Gebruik **hash-routing** (`HashRouter`), geen history-routing. GitHub Pages kent
+geen SPA-fallback, dus `/was-helper/kast` geeft een 404 bij een harde refresh. De
+gebruikelijke `404.html`-truc werkt wel maar is fragiel in combinatie met een
+service worker. Hash-routing omzeilt het probleem volledig en kost hier niets,
+want er zijn geen deelbare URL's en geen SEO.
+
+Deployen via GitHub Actions: build op push naar `main`, publiceren naar Pages.
+
+### 10.2 Gedeelde origin — belangrijk
+
+Alle project sites van één gebruiker draaien op dezelfde origin
+(`ahipwhale.github.io`). Browseropslag is per origin, niet per pad. Gevolgen:
+
+- IndexedDB, localStorage en het opslagquotum worden gedeeld met **elk ander**
+  GitHub Pages-project van dezelfde gebruiker.
+- Een ander project op die origin kan de kledingdata en de Gemini API-key uitlezen
+  of overschrijven.
+- `navigator.storage.persist()` geldt voor de hele origin.
+
+Dit zijn allemaal eigen projecten, dus er lekt niets naar buiten. Maar het vraagt
+wel discipline:
+
+1. De Dexie-database krijgt een expliciete, unieke naam: `wasbeheer-db`. Nooit een
+   generieke naam als `app` of `db`.
+2. Alles in localStorage krijgt het prefix `wasbeheer:`.
+3. De opslagstatus in instellingen toont het quotumgebruik van de **hele origin**,
+   niet van dit project alleen. Benoem dat in de tekst, anders is het getal
+   verwarrend.
+
+Wordt dit ooit hinderlijk, dan is de oplossing verhuizen naar Cloudflare Pages: elk
+project krijgt daar een eigen subdomein en dus een eigen, geïsoleerde origin. De
+code hoeft daarvoor niet te veranderen, alleen `base` en het manifest.
+
+---
+
+## 11. Openstaande vragen
+
+- **Klasse van Intensief / Outdoor.** Dit programma combineert twee dingen die
+  normaal niet samengaan: intensief wassen van zwaar vuil katoen en het voorzichtig
+  behandelen van technische outdoorstoffen. Het staat nu op `synthetic`, wat de
+  veilige aanname is. Als de handleiding er iets anders over zegt, of als het in de
+  praktijk vooral als intensief katoenprogramma blijkt te werken, dan naar `cotton`.
+  Eerst kijken wat de handleiding zegt voordat je dit wijzigt.
+- **Temperatuurbereiken per programma.** De bereiken in §4.3 zijn een redelijke
+  aanname op basis van LG's specificatietabel, niet letterlijk uit de programmatabel
+  van de handleiding overgenomen. Ze zijn in de app aanpasbaar en worden bij eerste
+  gebruik door de gebruiker gecontroleerd, dus dit blokkeert niets.
+- **Vulgewicht.** De machine doet 8 kg. De app houdt geen gewicht per item bij en kan
+  dus niet waarschuwen dat een lading te groot is. Dat zou kunnen door een schatting
+  per categorie op te nemen (een handdoek weegt meer dan een T-shirt), maar dat is
+  bewust buiten scope gehouden tot de rest werkt.
