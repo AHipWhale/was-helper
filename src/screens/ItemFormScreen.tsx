@@ -7,6 +7,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { db } from '../db';
 import { useGoBack } from '../hooks/useGoBack';
 import { useNow } from '../hooks/useNow';
+import { requestPersistence } from '../storage';
 import { categoryLabels, colorGroupLabels, fabricClassLabels, nl } from '../i18n/nl';
 import { createItem, updateItem, type ItemFields } from '../items';
 import { suggestedRefreshInterval } from '../lib/refresh';
@@ -154,6 +155,10 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
       : fromDateInput(form.lastWashedDate);
 
   async function save() {
+    // SPEC.md §7.3: ask for persistent storage when saving, inside the tap.
+    // Asking again on later saves is harmless and gives a denied request
+    // another chance.
+    void requestPersistence();
     const { category, colorGroup, maxTempC, fabricClass } = form;
     if (!category || !colorGroup || maxTempC === undefined || !fabricClass || missing.length) return;
     const fields: ItemFields = {

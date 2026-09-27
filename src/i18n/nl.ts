@@ -88,6 +88,71 @@ export const nl = {
     resetConfirmButton: 'Terugzetten',
   },
 
+  backup: {
+    title: 'Back-up',
+    body: 'Er is geen server: je gegevens staan alleen op dit apparaat. De back-up is je vangnet. Bewaar het bestand bijvoorbeeld in Bestanden of iCloud Drive.',
+    lastExport: (date: string) => `Laatste back-up: ${date}`,
+    neverExported: 'Nog geen back-up gemaakt.',
+    export: 'Back-up maken',
+    exporting: 'Back-up maken…',
+    exported: 'Back-up gemaakt.',
+    exportError: 'De back-up kon niet worden gemaakt. Probeer het opnieuw.',
+    import: 'Back-up terugzetten',
+    importHint: 'Kies een back-upbestand van deze app.',
+    preview: (date: string, items: number, programs: number, loads: number) =>
+      `Back-up van ${date}: ${items} ${items === 1 ? 'item' : 'items'}, ${programs} ${programs === 1 ? 'programma' : "programma's"}, ${loads} ${loads === 1 ? 'lading' : 'ladingen'}.`,
+    merge: 'Samenvoegen',
+    mergeHint: 'Wat in de back-up staat, overschrijft hetzelfde item, programma of dezelfde lading hier. De rest op dit apparaat blijft staan.',
+    replace: 'Alles vervangen',
+    replaceHint: 'Alle items, programma\'s en ladingen op dit apparaat worden vervangen door de back-up.',
+    mergeConfirm: 'Back-up samenvoegen met je gegevens?',
+    mergeConfirmBody:
+      'Items, programma\'s en ladingen uit de back-up overschrijven die met dezelfde id op dit apparaat. Wat alleen hier staat, blijft bestaan.',
+    replaceConfirm: 'Alles vervangen door de back-up?',
+    replaceConfirmBody:
+      'Alle items, programma\'s en ladingen op dit apparaat worden verwijderd en vervangen door de back-up. Dit kan niet ongedaan worden gemaakt.',
+    imported: (items: number) => `Back-up teruggezet. Er staan nu ${items} ${items === 1 ? 'item' : 'items'} in de kast.`,
+    importFailed: 'Terugzetten is mislukt. Er is niets gewijzigd.',
+    errors: {
+      empty: 'Dit bestand is leeg. Kies een back-upbestand van deze app.',
+      invalidJson: 'Dit bestand kan niet worden gelezen. Het is geen geldig back-upbestand.',
+      wrongFormat: 'Dit is geen back-up van deze app. Kies een bestand dat begint met "wasbeheer-backup".',
+      newerVersion: (version: number) =>
+        `Deze back-up komt uit een nieuwere versie van de app (versie ${version}). Werk de app bij en probeer het opnieuw.`,
+      invalidData: 'Deze back-up is beschadigd of onvolledig en kan niet worden teruggezet.',
+      readFailed: 'Het bestand kon niet worden geopend. Probeer het opnieuw.',
+    },
+    nothingChanged: 'Je gegevens zijn niet gewijzigd.',
+    detail: (detail: string) => `Technisch detail: ${detail}`,
+    reminderNever: 'Je hebt nog geen back-up gemaakt.',
+    reminderOld: (days: number) => `Je laatste back-up is ${days} dagen oud.`,
+    reminderAction: 'Nu maken',
+  },
+
+  storage: {
+    title: 'Opslag',
+    persistent: 'Permanente opslag: aan',
+    notPersistent: 'Permanente opslag: uit',
+    unknown: 'Permanente opslag: onbekend in deze browser',
+    notPersistentBody:
+      'De browser mag je gegevens opruimen, bijvoorbeeld als je de app een week niet opent. Zet de app op je beginscherm en maak regelmatig een back-up.',
+    request: 'Permanente opslag aanvragen',
+    requestDenied: 'De browser heeft het verzoek niet toegekend. Vanaf het beginscherm lukt het vaker.',
+    usage: (used: string, quota: string) => `${used} van ${quota} in gebruik`,
+    originNote: (host: string) =>
+      `Dit getal geldt voor alles op ${host}, dus ook voor andere apps op hetzelfde adres, niet alleen voor deze app.`,
+  },
+
+  install: {
+    title: 'Zet de app op je beginscherm',
+    iosSteps: 'Tik in Safari op de deelknop en kies "Zet op beginscherm".',
+    otherSteps: 'In Safari op de Mac: Archief › Voeg toe aan Dock. In Chrome: de installeerknop in de adresbalk.',
+    why: 'In de browser kan je gegevens na zeven dagen zonder gebruik verdwijnen. Vanaf het beginscherm is dat veel minder waarschijnlijk.',
+    noMigration:
+      'Let op: wat je hier in de browser invoert, gaat niet vanzelf mee naar de app op het beginscherm. Maak eerst een back-up en zet die daar terug.',
+    dismiss: 'Sluiten',
+  },
+
   program: {
     newTitle: 'Nieuw programma',
     editTitle: 'Programma bewerken',
@@ -238,4 +303,21 @@ function daysAgo(days: number): string {
 export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} en ${names[names.length - 1]}`;
+}
+
+// "27 september 2026"
+export function formatDate(epochMs: number): string {
+  return new Date(epochMs).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// "12,3 MB"
+export function formatBytes(bytes: number): string {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit++;
+  }
+  return `${value.toLocaleString('nl-NL', { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${units[unit]}`;
 }

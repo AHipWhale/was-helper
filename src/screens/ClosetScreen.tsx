@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router';
 import { ChoiceChips } from '../components/ChoiceChips';
 import { ColorSwatch } from '../components/ColorSwatch';
+import { BackupReminder, InstallNotice } from '../components/Notices';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Thumbnail } from '../components/Thumbnail';
 import { db } from '../db';
@@ -50,6 +51,10 @@ export function ClosetScreen() {
       </ScreenHeader>
 
       <main className="mx-auto max-w-lg px-4 pt-3 pb-44">
+        <div className="flex flex-col gap-3 not-empty:mb-3">
+          <InstallNotice />
+          <BackupReminder />
+        </div>
         {items && items.length > 0 && (
           <div className="flex flex-col gap-3">
             <input

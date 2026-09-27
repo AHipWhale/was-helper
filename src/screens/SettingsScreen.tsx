@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { BackupSection } from '../components/BackupSection';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { StorageSection } from '../components/StorageSection';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { db } from '../db';
 import { useLiveQuery } from '../hooks/useLiveQuery';
@@ -17,7 +19,7 @@ export function SettingsScreen() {
   return (
     <>
       <ScreenHeader title={nl.settings.title} />
-      <main className="mx-auto flex max-w-lg flex-col gap-3 px-4 pt-4 pb-28">
+      <main className="mx-auto flex max-w-lg flex-col gap-10 px-4 pt-4 pb-28">
         <section className="flex flex-col gap-3">
           <div>
             <h2 className="text-lg font-semibold">{nl.settings.machineTitle}</h2>
@@ -63,6 +65,10 @@ export function SettingsScreen() {
             {nl.settings.resetPrograms}
           </button>
         </section>
+
+        <BackupSection />
+
+        <StorageSection />
       </main>
 
       {confirmReset && (
