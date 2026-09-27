@@ -75,7 +75,7 @@ Unit tests use Node's built-in test runner rather than a test framework, to avoi
 
 ## Project structure
 
-- **`src/lib/`** — pure logic with unit tests: the planner, image scaling, item filtering, the refresh rhythm, the backup format, the label-scan request and response, and the machine's start list and reference data. No browser or database access.
+- **`src/lib/`** — pure logic with unit tests: the planner, image scaling, item filtering, the refresh rhythm, the backup format, the label-scan request and response, and the machine's start list and reference data. No database access; the only browser-specific code is the canvas scaling in `image.ts`.
 - **`src/screens/`** — one component per screen: closet, item detail and form, basket, loads, refresh overview, settings, program form.
 - **`src/components/`** — shared UI pieces such as the tab bar, choice chips, the photo input, the confirmation sheet and the settings sections.
 - **`src/hooks/`** — small React hooks: live database queries, object URLs for photos, the current time, back navigation.
