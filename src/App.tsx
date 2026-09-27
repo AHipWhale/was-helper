@@ -4,6 +4,7 @@ import { BasketScreen } from './screens/BasketScreen';
 import { ClosetScreen } from './screens/ClosetScreen';
 import { ItemDetailScreen } from './screens/ItemDetailScreen';
 import { ItemFormScreen } from './screens/ItemFormScreen';
+import { LoadsScreen } from './screens/LoadsScreen';
 import { ProgramFormScreen } from './screens/ProgramFormScreen';
 import { RefreshScreen } from './screens/RefreshScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -15,6 +16,7 @@ function App() {
         <Route element={<TabLayout />}>
           <Route path="/" element={<ClosetScreen />} />
           <Route path="/basket" element={<BasketScreen />} />
+          <Route path="/loads" element={<LoadsScreen />} />
           <Route path="/refresh" element={<RefreshScreen />} />
           <Route path="/settings" element={<SettingsScreen />} />
         </Route>

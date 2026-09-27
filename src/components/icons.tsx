@@ -49,3 +49,14 @@ export function SettingsIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function MachineIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <rect {...stroke} x="4" y="2.5" width="16" height="19" rx="2.5" />
+      <path {...stroke} d="M4 7h16" />
+      <circle {...stroke} cx="12" cy="14" r="4.5" />
+      <circle cx="7.5" cy="4.8" r="0.9" fill="currentColor" />
+    </svg>
+  );
+}

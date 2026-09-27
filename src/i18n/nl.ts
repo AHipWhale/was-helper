@@ -39,8 +39,36 @@ export const nl = {
   tabs: {
     closet: 'Kast',
     basket: 'Wasmand',
+    loads: 'Ladingen',
     refresh: 'Verschonen',
     settings: 'Instellingen',
+  },
+
+  loads: {
+    title: 'Ladingen',
+    emptyTitle: 'Geen ladingen gepland',
+    emptyBody: 'Stel ladingen samen vanuit de wasmand.',
+    toBasket: 'Naar de wasmand',
+    count: (n: number) => (n === 1 ? '1 lading' : `${n} ladingen`),
+    handwash: 'Handwas',
+    separately: 'Apart',
+    machineAdvice: (program: string, tempC: number) => `${program} op ${tempC} °C`,
+    handwashAdvice: (maxTempC: number | null) =>
+      maxTempC === null ? 'Met de hand wassen' : `Met de hand wassen, max. ${maxTempC} °C`,
+    handwashReason: 'Deze items mogen niet in de machine.',
+    noProgram: 'Je wasmachine heeft geen programma dat veilig is voor deze lading.',
+    alternatives: 'Ook mogelijk:',
+    fabricWarning: (names: string, count: number, loadClass: string, restClass: string) =>
+      `${names} ${count === 1 ? 'trekt' : 'trekken'} de hele lading omlaag naar ${loadClass}. De rest kan als ${restClass}. Was ${count === 1 ? 'het' : 'ze'} liever apart.`,
+    temperatureWarning: (names: string, count: number, from: number, to: number) =>
+      `${names} ${count === 1 ? 'dwingt' : 'dwingen'} de lading van ${from} naar ${to} °C. Was ${count === 1 ? 'het' : 'ze'} liever apart.`,
+    smallWarning: (n: number) =>
+      `Maar ${n} ${n === 1 ? 'item' : 'items'}. Misschien is deze lading de moeite nog niet waard.`,
+    split: 'Splits deze lading',
+    returnItem: (name: string) => `${name} terug naar de wasmand`,
+    washed: 'Gewassen',
+    replan: 'Alles opnieuw samenstellen',
+    replanHint: 'Voegt alles in de wasmand en in deze ladingen opnieuw samen. Je splitsingen vervallen.',
   },
 
   settings: {
@@ -110,6 +138,10 @@ export const nl = {
     title: 'Wasmand',
     emptyTitle: 'De wasmand is leeg',
     emptyBody: 'Leg items in de wasmand vanuit de kast.',
+    plan: 'Ladingen samenstellen',
+    plannedBanner: (n: number) => (n === 1 ? '1 lading klaar om te wassen' : `${n} ladingen klaar om te wassen`),
+    viewLoads: 'Bekijk',
+    allPlanned: 'Alles in de wasmand zit al in een lading.',
   },
 
   refresh: {
@@ -200,4 +232,10 @@ function daysAgo(days: number): string {
   if (days === 0) return 'vandaag';
   if (days === 1) return 'gisteren';
   return `${days} dagen geleden`;
+}
+
+// "A", "A en B", "A, B en C"
+export function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} en ${names[names.length - 1]}`;
 }
