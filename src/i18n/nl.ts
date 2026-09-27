@@ -141,7 +141,7 @@ export const nl = {
       'De key blijft op dit apparaat en gaat alleen naar Google zelf.',
     ],
     sharedOrigin: (host: string) =>
-      `De key staat in de browseropslag van ${host}. Andere apps op hetzelfde adres kunnen daar ook bij.`,
+      `De key wordt alleen op dit apparaat bewaard, in de browser zelf. Hij wordt niet naar ${host} of een andere server gestuurd, alleen naar Google als je scant. Wel kunnen andere apps die ook op ${host} draaien, op dit apparaat bij de key.`,
     getKey: 'Een key maak je aan op aistudio.google.com, onder "Get API key".',
     keyLabel: 'API-key',
     keySet: 'Er is een key ingesteld.',
