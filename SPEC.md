@@ -139,9 +139,8 @@ De machine is een LG GC3M108N3: voorlader, 8 kg, 1400 toeren, Inverter Direct Dr
 met ThinQ maar zonder stoom.
 
 **De namen en de volgorde komen van de programmaknop van de machine zelf**, afgelezen
-door de eigenaar. Een eerdere versie van deze lijst kwam uit specificatietabellen van
-webshops en klopte niet met de knop ("Easy Care", "Baby Care", "Quick 30",
-"Intensief / Outdoor"). Zet die namen niet terug; zie DECISIONS.md.
+door de eigenaar. Namen uit specificatietabellen van webshops kloppen niet met de
+knop en horen hier niet; zie DECISIONS.md.
 
 Op de knop staat, in deze volgorde: Katoen · Eco 40-60 · Mix · Synthetisch · Extra
 verzorging · Sportkleding · Delicaat · Wol · Snelwas 30 · Spoelen + Centrifugeren.
