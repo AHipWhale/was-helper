@@ -6,6 +6,7 @@
 // (the API key must never end up in a backup file) and the manual's reference
 // data, which lives in the code.
 
+import { base64ToBytes, bytesToBase64 } from './base64.ts';
 import type { ProgramReferenceKey } from './programReference.ts';
 import { LG_GC3M108N3_REFERENCE } from './programReference.ts';
 import {
@@ -245,26 +246,12 @@ function readLoad(value: unknown, index: number): WashLoad {
 const PHOTO_PREFIX = 'data:image/jpeg;base64,';
 
 export function toDataUri(bytes: ArrayBuffer): string {
-  const view = new Uint8Array(bytes);
-  let binary = '';
-  // In chunks: String.fromCharCode with one huge argument list overflows the stack.
-  for (let i = 0; i < view.length; i += 0x8000) {
-    binary += String.fromCharCode(...view.subarray(i, i + 0x8000));
-  }
-  return PHOTO_PREFIX + btoa(binary);
+  return PHOTO_PREFIX + bytesToBase64(bytes);
 }
 
 export function fromDataUri(uri: string): ArrayBuffer | null {
   if (!uri.startsWith(PHOTO_PREFIX)) return null;
-  let binary: string;
-  try {
-    binary = atob(uri.slice(PHOTO_PREFIX.length));
-  } catch {
-    return null;
-  }
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes.buffer;
+  return base64ToBytes(uri.slice(PHOTO_PREFIX.length));
 }
 
 function optPhoto(r: Record<string, unknown>, key: string, where: string): ArrayBuffer | undefined {
