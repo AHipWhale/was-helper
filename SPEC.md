@@ -558,6 +558,21 @@ Wat de gebruiker moet weten, te tonen bij het invoerveld voor de key:
 - De gratis tier is niet bedoeld voor commercieel gebruik.
 - De key verlaat het apparaat niet, behalve richting Google zelf.
 
+**Modelnaam.** De naam van het Gemini-model staat op precies één plek:
+`GEMINI_MODEL` in `src/geminiModel.ts`. Modelnamen veranderen regelmatig; de
+eigenaar controleert de actuele Flash-naam in AI Studio en werkt de constante bij.
+
+**De key.** De key staat in de `settings`-tabel en gaat alleen mee in de header
+`x-goog-api-key`, nooit in de URL. Hij wordt nooit gelogd, verschijnt nooit in een
+foutmelding en zit niet in de back-up (§7.4). Instellingen is het enige scherm dat
+om een key vraagt. Zonder key toont het itemformulier geen scanknop.
+
+**Test de key.** Instellingen heeft een knop die één kleine aanroep doet
+(`GET models/{GEMINI_MODEL}`, zonder quotaverbruik). Die onderscheidt: key werkt, key
+ongeldig, geen verbinding, limiet bereikt, en model onbekend. Zo is een mislukte scan
+te onderscheiden van een verkeerde key, en een verouderde modelnaam van al het
+andere.
+
 ### 8.2 Gestructureerde uitvoer
 
 Gebruik `responseSchema` zodat de modeluitvoer gegarandeerd het juiste JSON-formaat
@@ -594,12 +609,31 @@ De uitkomst is een **voorstel**, geen invoer. Vul het formulier vooraf in, marke
 de ingevulde velden zichtbaar als afkomstig van de scan, en laat de gebruiker alles
 aanpassen voordat er opgeslagen wordt. Bij `confidence: low` een waarschuwing tonen.
 
-`colorGroup` wordt niet door de AI bepaald; zie fase 7.
+`colorGroup` wordt niet door de AI bepaald; zie fase 8.
+
+Invulling:
+
+- Alleen velden die de scan echt heeft gelezen, worden ingevuld en gemarkeerd met
+  "uit scan". Een markering verdwijnt zodra de gebruiker dat veld zelf wijzigt.
+- `null` wordt niet ingevuld: het formulier houdt dan zijn eigen waarde. Voor
+  `maxTempC` betekent `null` zowel "niet machinewassen" (§8.2) als "twijfel" (§8.3).
+  Het wordt alleen als "Niet in de machine" overgenomen als de scan ook `handwash`
+  zegt en de confidence niet `low` is. Anders kiest de gebruiker zelf.
+- Een waarde buiten het labelvocabulaire (bijv. 50 °C, of 4 punten bij strijken)
+  wordt niet ingevuld en zet de confidence op `low`. Gemini kan gehele getallen in
+  het schema niet tot vaste waarden beperken, dus de app controleert dat zelf.
+- Leest de scan niets specifieks (alles `null`) en is de confidence `low`, dan geldt
+  de foto als onleesbaar.
+- "Opnieuw scannen" met een nieuwe foto vervangt het voorstel.
+- De foto voor de AI is 1024 px (§7.1). Na een scan kan de gebruiker per item
+  aanvinken dat de labelfoto bewaard wordt. Standaard staat dat uit.
 
 ### 8.5 Foutafhandeling
 
 Netwerkfout, ongeldige key, quota-overschrijding (HTTP 429) en onleesbare foto
-krijgen elk een eigen Nederlandse foutmelding met een bruikbare vervolgstap. De app
+krijgen elk een eigen Nederlandse foutmelding met een bruikbare vervolgstap.
+Daarnaast hebben een onbekend model (HTTP 404) en een storing bij Google (5xx) een
+eigen melding. De foutmeldingen bevatten nooit de key of de tekst van de server. De app
 moet zonder key volledig bruikbaar blijven — handmatig invoeren is het
 standaardpad, scannen is een versnelling.
 

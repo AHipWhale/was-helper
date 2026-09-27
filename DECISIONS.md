@@ -592,3 +592,53 @@ geïnstalleerde web-app op iOS opent het bestand in een voorbeeldscherm zonder
 terugknop. Het deelmenu is daar de betrouwbare route naar Bestanden. Op de Mac
 verwacht je een download. Het onderscheid gaat op `pointer: coarse`. De datum van de
 laatste export wordt alleen vastgelegd als het delen niet geannuleerd is.
+
+### 2026-09-27 — Labelscanner: hoe de AI-uitkomst een voorstel blijft
+
+**Eén constante voor het model.** `GEMINI_MODEL` in `src/geminiModel.ts`, met
+commentaar voor de eigenaar. Modelnamen van Google veranderen sneller dan de rest
+van deze app. De startwaarde `gemini-2.5-flash` kon bij het bouwen niet
+gecontroleerd worden; "Test de key" meldt het met een eigen boodschap als Google de
+naam niet (meer) kent.
+
+**"Test de key" vraagt model-informatie op, geen generatie.** `GET
+models/{model}` kost geen quota en test in één keer de key, de verbinding én de
+modelnaam. Een echte generatie-aanroep zou quota verbruiken en bij een fout minder
+duidelijk zijn over de oorzaak.
+
+**De key alleen in de header.** Google accepteert de key ook als `?key=` in de URL.
+Maar URL's komen in browsergeschiedenis, logs en foutrapporten terecht. De header
+`x-goog-api-key` niet. Fouten worden omgezet naar een eigen type met alleen een soort
+en een HTTP-status. De originele fout en de tekst van de server worden bewust
+weggegooid, zodat er langs die weg niets van de key of het verzoek in een melding
+of log kan komen.
+
+**`null` bij temperatuur is dubbelzinnig, dus conservatief.** Het schema uit §8.2
+gebruikt `null` voor "niet machinewassen", en §8.3 gebruikt `null` voor "twijfel".
+Die twee zijn in het antwoord niet uit elkaar te houden. "Niet in de machine" is een
+echte keuze met gevolgen: het item gaat dan naar de handwaslading. Daarom wordt
+`null` alleen zo overgenomen als de scan tegelijk `handwash` zegt met een
+confidence die niet `low` is. In alle andere gevallen blijft het veld leeg en kiest
+de gebruiker, wat het formulier toch al afdwingt.
+
+**Waarden buiten het vocabulaire niet afronden.** Gemini's `responseSchema` kan een
+integer niet tot 30/40/60/95 beperken. Een "50" afronden naar 40 zou veilig lijken,
+want lager wassen mag. Maar dan vult de app een waarde in die niet van het label
+komt, en markeert die ook nog als "uit scan". Zo'n veld blijft leeg en de
+confidence gaat naar `low`, zodat de waarschuwing verschijnt.
+
+**`washSeparately` wordt niet achteraf gecorrigeerd.** De regel over "wash dark
+colors separately" zit letterlijk in de prompt (een test bewaakt dat), en het veld
+wordt gemarkeerd als "uit scan", naast de uitleg die het formulier er al bij geeft.
+Een eigen tekstcontrole op het antwoord van het model zou vrije tekst parsen, en dat
+mag niet (§8.2). Bovendien kan de app niet betrouwbaar zien of een label ook nog
+iets anders zegt.
+
+**Labelfoto standaard niet bewaren.** §7.1 zegt standaard uit. Na een scan staat er
+een vinkje "Labelfoto bij dit item bewaren". Een nieuwe scan vervangt de foto en zet
+het vinkje weer uit. Een al bewaarde labelfoto is in het formulier te zien en te
+verwijderen.
+
+**Geen scanknop zonder key, ook geen verwijzing.** Het formulier toont zonder key
+niets over scannen. Handmatig invoeren is het hoofdpad, en alleen Instellingen gaat
+over de key.
