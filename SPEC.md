@@ -485,7 +485,17 @@ Gevolgen voor het ontwerp:
 4. **Data die in Safari is ingevoerd migreert niet mee naar de geïnstalleerde app.**
    Vermeld dit in de installatiemelding.
 5. De export naar JSON is geen extraatje maar de back-up. Herinner de gebruiker
-   eraan als de laatste export meer dan 30 dagen geleden is.
+   eraan als de laatste export meer dan 30 dagen geleden is. Is er nog nooit
+   geëxporteerd, dan telt de klok vanaf het oudste item. Een verse installatie
+   krijgt dus geen melding, maar een maand aan ongeback-upte data wel.
+
+Invulling: het persist-verzoek gaat mee bij elke keer dat een item wordt opgeslagen,
+direct in de tik. Nogmaals vragen kan geen kwaad en geeft een geweigerd verzoek een
+nieuwe kans. Instellingen heeft daarnaast een knop om het zelf aan te vragen. De
+installatiemelding verschijnt in de kast zolang de app niet vanaf het beginscherm
+draait, totdat hij gesloten wordt (`wasbeheer:installNoticeDismissed` in
+localStorage). Op een iPhone staan de stappen voor Safari erin, anders die voor de
+Mac en Chrome.
 
 ### 7.4 Export en import
 
@@ -494,6 +504,42 @@ ingesloten, zodat het bestand op zichzelf staat. Bestandsnaam met datum.
 
 Import vraagt om bevestiging en biedt twee modi: samenvoegen op id, of alles
 vervangen.
+
+**Bestandsformaat** (`src/lib/backup.ts`):
+
+```json
+{
+  "format": "wasbeheer-export",
+  "schemaVersion": 1,
+  "exportedAt": "2026-09-27T12:30:00.000Z",
+  "items": [ … ],       // photo en labelPhoto als "data:image/jpeg;base64,…"
+  "programs": [ … ],
+  "loads": [ … ]
+}
+```
+
+- Bestandsnaam: `wasbeheer-backup-JJJJ-MM-DD.json`, in lokale tijd.
+- **Niet in de export:** de `settings`-tabel (API-key, vlaggen, datum van de laatste
+  export) en de referentiedata uit de handleiding (§4.6), die in de code staat.
+- `schemaVersion` gaat omhoog bij elke wijziging van het geëxporteerde datamodel.
+  Een bestand met een hogere versie dan de app kent, wordt geweigerd met een melding
+  om de app bij te werken. Oudere versies moeten door de app gelezen kunnen worden.
+- Op de telefoon gaat het bestand via het deelmenu (bewaren in Bestanden), op een
+  computer als gewone download.
+
+**Import is alles of niets.** Het bestand wordt eerst volledig gelezen en
+gecontroleerd, inclusief het decoderen van de foto's, voordat de database wordt
+aangeraakt. Een leeg bestand, ongeldige JSON, een bestand van een andere app, een
+onbekend hogere versie of één ongeldig record geeft een eigen Nederlandse melding.
+De bestaande data blijft dan volledig ongemoeid. Het wegschrijven gebeurt in één
+transactie: mislukt er halverwege iets, dan blijft de database zoals hij was.
+Onbekende extra velden worden niet overgenomen. Een `referenceKey` die de app niet
+(meer) kent, vervalt; het programma zelf blijft.
+
+Na het importeren gelden de regels voor geplande ladingen (§4.4) opnieuw. Items die
+niet bestaan of niet vuil zijn verdwijnen uit geplande ladingen, een item zit in ten
+hoogste één geplande lading, en een lege lading verdwijnt. Afgevinkte ladingen zijn
+geschiedenis en blijven zoals ze zijn.
 
 ---
 

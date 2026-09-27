@@ -546,3 +546,49 @@ Intensief" hoort bij Katoen (`option: 'intensive'`) en blijft zo staan.
 Opties zoals Intensief zitten niet in het datamodel van `WashProgram`. De planner
 adviseert een programma en een temperatuur, geen opties. Moet dat ooit wel, dan is
 het een nieuwe beslissing.
+
+### 2026-09-27 — Back-up: wat erin zit, wat niet, en waarom import alles of niets is
+
+**Settings staan niet in de export.** De taak noemde items, programma's en ladingen,
+en daar is het bij gebleven. Belangrijker: in fase 7 staat de Gemini API-key in de
+`settings`-tabel. Een back-upbestand belandt in iCloud Drive, in een mail aan jezelf
+of op een USB-stick. Een key hoort daar niet in. Vlaggen zoals "lijst
+gecontroleerd" en de datum van de laatste export zijn van het apparaat, niet van de
+data. Gevolg: na "Alles vervangen" op een nieuw apparaat verschijnt de melding
+"Controleer deze lijst" weer. Eén tik, en eerlijk: dat apparaat heeft zelf niets
+gecontroleerd.
+
+**Eerst alles lezen, dan in één transactie schrijven.** `parseBackup` controleert het
+hele bestand en decodeert de foto's voordat de database wordt aangeraakt. Elk record
+wordt opnieuw opgebouwd uit bekende velden, zodat een aangepast of vreemd bestand
+geen onbekende velden in de database kan zetten. Het schrijven gebeurt in één
+Dexie-transactie over items, programma's en ladingen. Een fout halverwege, ook een
+fout van de browser zelf, breekt de transactie af en rolt alles terug. Getest in
+WebKit door een schrijfactie halverwege kunstmatig te laten mislukken: de database
+bleef identiek.
+
+**Eén slecht record wijst het hele bestand af.** Het alternatief, de goede records
+importeren en de slechte overslaan, is precies het "half importeren" dat niet mag.
+De melding noemt het record in een technisch detail (`items[3].colorGroup`), zodat
+het bestand te repareren is.
+
+**Twee uitzonderingen op "afwijzen".** Een `referenceKey` die de app niet meer kent,
+vervalt, in plaats van de back-up af te wijzen. Een programma met een verouderde
+koppeling is nog steeds een goed programma. Onbekende extra velden worden
+genegeerd, want een oud bestand moet in een nieuwere app blijven werken.
+
+**`schemaVersion` begint op 1.** Het datamodel is tijdens fase 5 veranderd
+(`WashLoad`), maar er bestond toen nog geen export. Versie 1 is dus het model zoals
+het nu is. Bij een volgende wijziging gaat het getal omhoog, en `parseBackup` moet
+dan versie 1 blijven lezen.
+
+**Na import de regels voor geplande ladingen opnieuw toepassen.** Samenvoegen kan
+ladingen en items van verschillende momenten combineren: een lading die verwijst
+naar een item dat hier al schoon is, of een item in twee ladingen.
+`cleanPlannedLoads` herstelt de regel uit fase 5.
+
+**Delen op de telefoon, downloaden op de computer.** Een `<a download>` in een
+geïnstalleerde web-app op iOS opent het bestand in een voorbeeldscherm zonder
+terugknop. Het deelmenu is daar de betrouwbare route naar Bestanden. Op de Mac
+verwacht je een download. Het onderscheid gaat op `pointer: coarse`. De datum van de
+laatste export wordt alleen vastgelegd als het delen niet geannuleerd is.
