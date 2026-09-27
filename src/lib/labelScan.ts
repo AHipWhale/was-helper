@@ -104,7 +104,7 @@ export type ScanFailure =
   | 'invalidKey' // key wrong, revoked or not allowed for this API
   | 'quota' // HTTP 429
   | 'unreadable' // the photo could not be read as a label
-  | 'modelNotFound' // GEMINI_MODEL is not (or no longer) a known model
+  | 'modelNotFound' // the chosen model name is not (or no longer) known to Google
   | 'unavailable' // Google's side is down or overloaded
   | 'unexpected';
 
@@ -184,6 +184,8 @@ export function classifyHttpError(status: number, body: unknown): ScanFailure {
   if (status === 401 || status === 403) return 'invalidKey';
   if (status === 400) {
     if (reasons.includes('API_KEY_INVALID') || /api key/i.test(error?.message ?? '')) return 'invalidKey';
+    // A malformed or unsupported model name, e.g. typed by the user.
+    if (/\bmodels?\b/i.test(error?.message ?? '')) return 'modelNotFound';
     return 'unreadable';
   }
   if (status === 404) return 'modelNotFound';

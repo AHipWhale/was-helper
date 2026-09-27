@@ -175,6 +175,14 @@ test('HTTP errors map to their own failure kinds', () => {
   assert.equal(classifyHttpError(429, { error: { status: 'RESOURCE_EXHAUSTED' } }), 'quota');
   assert.equal(classifyHttpError(400, { error: { message: 'Unable to process input image.' } }), 'unreadable');
   assert.equal(classifyHttpError(404, { error: { status: 'NOT_FOUND' } }), 'modelNotFound');
+  assert.equal(
+    classifyHttpError(400, { error: { status: 'INVALID_ARGUMENT', message: 'unexpected model name format' } }),
+    'modelNotFound',
+  );
+  assert.equal(
+    classifyHttpError(400, { error: { message: 'models/gemini-9-flash is not supported for generateContent.' } }),
+    'modelNotFound',
+  );
   assert.equal(classifyHttpError(503, null), 'unavailable');
   assert.equal(classifyHttpError(418, 'teapot'), 'unexpected');
 });
