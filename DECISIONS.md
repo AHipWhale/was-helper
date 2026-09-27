@@ -512,9 +512,9 @@ zien er daardoor gezaghebbend uit. Maar wat telt is wat er op de knop staat, en 
 is nu vastgesteld door iemand die voor de machine stond. Een test legt de namen en
 de volgorde vast.
 
-`startListWithIds` bewaart de knopvolgorde in de database. Het instellingenscherm
-sorteert nog steeds op stofklasse en naam (zie "Programmalijst gesorteerd van ruw
-naar zacht"). De sleutel `lg-gc3m108n3/quick-30` heet nu `lg-gc3m108n3/snelwas-30`,
+`LG_GC3M108N3_PROGRAMS` staat in de code in knopvolgorde. De database bewaart geen
+volgorde, en het instellingenscherm sorteert nog steeds op stofklasse en naam (zie
+"Programmalijst gesorteerd van ruw naar zacht"). De sleutel `lg-gc3m108n3/quick-30` heet nu `lg-gc3m108n3/snelwas-30`,
 zodat hij bij de echte naam past.
 
 **Spoelen + Centrifugeren staat op de knop maar niet in de lijst.** Het is een
