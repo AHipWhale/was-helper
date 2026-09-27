@@ -2,14 +2,17 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { ChoiceChips, type Choice } from '../components/ChoiceChips';
 import { ColorSwatch } from '../components/ColorSwatch';
+import { LabelScanPanel } from '../components/LabelScanPanel';
 import { PhotoInput } from '../components/PhotoInput';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { Thumbnail } from '../components/Thumbnail';
 import { db } from '../db';
 import { useGoBack } from '../hooks/useGoBack';
 import { useNow } from '../hooks/useNow';
 import { requestPersistence } from '../storage';
 import { categoryLabels, colorGroupLabels, fabricClassLabels, nl } from '../i18n/nl';
 import { createItem, updateItem, type ItemFields } from '../items';
+import type { ScanSuggestion, ScannedFields } from '../lib/labelScan';
 import { suggestedRefreshInterval } from '../lib/refresh';
 import {
   CATEGORIES,
@@ -35,8 +38,11 @@ interface FormState {
   washSeparately: boolean;
   bleachAllowed: boolean;
   ironMaxDots: TextileItem['ironMaxDots'];
+  // Not shown in the form (no dryer), but kept and filled by a scan.
+  tumbleDryAllowed: boolean | null;
   material: string;
   notes: string;
+  labelPhoto?: ArrayBuffer;
   refreshIntervalDays?: number;
   // Local date as YYYY-MM-DD, as used by <input type="date">; '' = unknown.
   lastWashedDate: string;
@@ -48,6 +54,7 @@ const EMPTY_FORM: FormState = {
   washSeparately: false,
   bleachAllowed: false,
   ironMaxDots: null,
+  tumbleDryAllowed: null,
   material: '',
   notes: '',
   lastWashedDate: '',
@@ -79,8 +86,10 @@ function toFormState(item: TextileItem): FormState {
     washSeparately: item.washSeparately,
     bleachAllowed: item.bleachAllowed,
     ironMaxDots: item.ironMaxDots,
+    tumbleDryAllowed: item.tumbleDryAllowed,
     material: item.material ?? '',
     notes: item.notes ?? '',
+    labelPhoto: item.labelPhoto,
     refreshIntervalDays: item.refreshIntervalDays,
     lastWashedDate: toDateInput(item.lastWashedAt),
   };
@@ -97,6 +106,18 @@ function missingFields(form: FormState): string[] {
 }
 
 const optionalText = (value: string) => value.trim() || undefined;
+
+// Form fields a scan can fill, and which of them are visible in the form.
+type ScannableKey = keyof ScannedFields;
+const VISIBLE_SCAN_FIELDS: readonly ScannableKey[] = [
+  'maxTempC',
+  'fabricClass',
+  'washSeparately',
+  'bleachAllowed',
+  'ironMaxDots',
+  'material',
+  'notes',
+];
 
 export function ItemFormScreen() {
   const { id } = useParams();
@@ -130,8 +151,36 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
   // picks one themselves.
   const [intervalTouched, setIntervalTouched] = useState(item !== undefined);
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+  // SPEC.md §8.4: a scan is a proposal. Fields it filled are marked until the
+  // user changes them.
+  const [scannedFields, setScannedFields] = useState<ReadonlySet<string>>(new Set());
+  const [scan, setScan] = useState<{ confidence: ScanSuggestion['confidence']; labelPhoto: ArrayBuffer; count: number }>();
+
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
+    setScannedFields((s) => {
+      if (!s.has(key)) return s;
+      const next = new Set(s);
+      next.delete(key);
+      return next;
+    });
+  };
+  const fromScan = (key: ScannableKey) => scannedFields.has(key);
+
+  function applyScan(suggestion: ScanSuggestion, labelPhoto: ArrayBuffer) {
+    const { fields } = suggestion;
+    setForm((f) => ({
+      ...f,
+      ...fields,
+      material: fields.material ?? f.material,
+      notes: fields.notes ?? f.notes,
+      // A new scan replaces the label photo to keep, and starts unchecked.
+      labelPhoto: undefined,
+    }));
+    const filled = VISIBLE_SCAN_FIELDS.filter((key) => key in fields);
+    setScannedFields(new Set(filled));
+    setScan({ confidence: suggestion.confidence, labelPhoto, count: filled.length });
+  }
   const missing = missingFields(form);
   const now = useNow();
 
@@ -172,9 +221,10 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
       washSeparately: form.washSeparately,
       bleachAllowed: form.bleachAllowed,
       ironMaxDots: form.ironMaxDots,
-      tumbleDryAllowed: item?.tumbleDryAllowed ?? null,
+      tumbleDryAllowed: form.tumbleDryAllowed,
       material: optionalText(form.material),
       notes: optionalText(form.notes),
+      labelPhoto: form.labelPhoto,
       refreshIntervalDays: form.refreshIntervalDays,
       lastWashedAt,
     };
@@ -205,6 +255,37 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
         <Field label={nl.form.photo}>
           <PhotoInput photo={form.photo} onChange={(photo) => set('photo', photo)} />
         </Field>
+
+        <LabelScanPanel scanned={scan !== undefined} onResult={applyScan} />
+
+        {scan && (
+          <div role="status" className="flex flex-col gap-3 rounded-xl bg-white p-4 text-sm">
+            <p className="text-slate-700">{nl.scan.filled(scan.count)}</p>
+            {scan.confidence === 'low' && (
+              <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900">{nl.scan.lowConfidence}</p>
+            )}
+            <label className="flex cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                checked={form.labelPhoto !== undefined}
+                onChange={(e) => set('labelPhoto', e.target.checked ? scan.labelPhoto : undefined)}
+                className="size-6 shrink-0 accent-sky-700"
+              />
+              <span>{nl.scan.keepLabelPhoto}</span>
+            </label>
+          </div>
+        )}
+
+        {!scan && form.labelPhoto && (
+          <Field label={nl.scan.labelPhoto}>
+            <div className="flex items-center gap-4">
+              <Thumbnail photo={form.labelPhoto} className="size-20" />
+              <button type="button" onClick={() => set('labelPhoto', undefined)} className="text-sm text-red-700">
+                {nl.scan.removeLabelPhoto}
+              </button>
+            </div>
+          </Field>
+        )}
 
         <Field label={nl.form.name}>
           <input
@@ -246,7 +327,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.maxTemp} hint={nl.form.maxTempHint}>
+        <Field label={nl.form.maxTemp} hint={nl.form.maxTempHint} scanned={fromScan('maxTempC')}>
           <ChoiceChips
             label={nl.form.maxTemp}
             options={[
@@ -258,7 +339,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.fabricClass} hint={nl.form.fabricClassHint}>
+        <Field label={nl.form.fabricClass} hint={nl.form.fabricClassHint} scanned={fromScan('fabricClass')}>
           <ChoiceChips
             label={nl.form.fabricClass}
             options={FABRIC_CLASSES.map((c) => ({ value: c, label: fabricClassLabels[c] }))}
@@ -273,15 +354,17 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
             hint={nl.form.washSeparatelyHint}
             checked={form.washSeparately}
             onChange={(v) => set('washSeparately', v)}
+            scanned={fromScan('washSeparately')}
           />
           <Toggle
             label={nl.form.bleachAllowed}
             checked={form.bleachAllowed}
             onChange={(v) => set('bleachAllowed', v)}
+            scanned={fromScan('bleachAllowed')}
           />
         </div>
 
-        <Field label={nl.form.iron}>
+        <Field label={nl.form.iron} scanned={fromScan('ironMaxDots')}>
           <ChoiceChips
             label={nl.form.iron}
             options={IRON_OPTIONS}
@@ -332,7 +415,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           </Field>
         )}
 
-        <Field label={nl.form.material}>
+        <Field label={nl.form.material} scanned={fromScan('material')}>
           <input
             value={form.material}
             onChange={(e) => set('material', e.target.value)}
@@ -341,7 +424,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.notes}>
+        <Field label={nl.form.notes} scanned={fromScan('notes')}>
           <textarea
             value={form.notes}
             onChange={(e) => set('notes', e.target.value)}
@@ -385,10 +468,29 @@ const IRON_OPTIONS: Choice<TextileItem['ironMaxDots']>[] = [
 
 const inputClass = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base';
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function ScanMark() {
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-sm font-semibold text-slate-700">{label}</span>
+    <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">{nl.scan.fromScan}</span>
+  );
+}
+
+function Field({
+  label,
+  hint,
+  scanned = false,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  scanned?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`flex flex-col gap-2 ${scanned ? '-ml-3 border-l-4 border-sky-400 pl-2' : ''}`}>
+      <span className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+        {label}
+        {scanned && <ScanMark />}
+      </span>
       {children}
       {hint && <p className="text-sm text-slate-500">{hint}</p>}
     </div>
@@ -400,14 +502,16 @@ function Toggle({
   hint,
   checked,
   onChange,
+  scanned = false,
 }: {
   label: string;
   hint?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  scanned?: boolean;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3">
+    <label className={`flex cursor-pointer items-start gap-3 ${scanned ? '-ml-3 border-l-4 border-sky-400 pl-2' : ''}`}>
       <input
         type="checkbox"
         checked={checked}
@@ -415,7 +519,10 @@ function Toggle({
         className="mt-0.5 size-6 shrink-0 accent-sky-700"
       />
       <span className="flex flex-col gap-1">
-        <span className="font-medium">{label}</span>
+        <span className="flex items-center gap-2 font-medium">
+          {label}
+          {scanned && <ScanMark />}
+        </span>
         {hint && <span className="text-sm text-slate-500">{hint}</span>}
       </span>
     </label>

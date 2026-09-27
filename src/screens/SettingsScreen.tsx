@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { ApiKeySection } from '../components/ApiKeySection';
 import { BackupSection } from '../components/BackupSection';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StorageSection } from '../components/StorageSection';
@@ -65,6 +66,8 @@ export function SettingsScreen() {
             {nl.settings.resetPrograms}
           </button>
         </section>
+
+        <ApiKeySection />
 
         <BackupSection />
 

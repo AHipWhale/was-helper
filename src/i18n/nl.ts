@@ -1,5 +1,7 @@
 // All user-facing text. UI is Dutch, code is English (see CLAUDE.md).
 
+import { GEMINI_MODEL } from '../geminiModel';
+import type { ScanFailure } from '../lib/labelScan';
 import type { Category, ColorGroup, FabricClass } from '../types';
 
 export const colorGroupLabels: Record<ColorGroup, string> = {
@@ -127,6 +129,59 @@ export const nl = {
     reminderNever: 'Je hebt nog geen back-up gemaakt.',
     reminderOld: (days: number) => `Je laatste back-up is ${days} dagen oud.`,
     reminderAction: 'Nu maken',
+  },
+
+  ai: {
+    title: 'Labels scannen',
+    body: 'Met een eigen API-key van Google AI Studio kan de app een foto van een waslabel uitlezen en het formulier alvast invullen. Zonder key werkt alles gewoon; je vult dan alles zelf in.',
+    facts: [
+      'De gratis versie is ruim voldoende (ongeveer 15 scans per minuut en 1.500 per dag), dus het kost niets.',
+      'Bij de gratis versie mag Google je labelfoto\'s en de uitkomst gebruiken om zijn modellen te verbeteren.',
+      'De gratis versie is niet bedoeld voor commercieel gebruik.',
+      'De key blijft op dit apparaat en gaat alleen naar Google zelf.',
+    ],
+    sharedOrigin: (host: string) =>
+      `De key staat in de browseropslag van ${host}. Andere apps op hetzelfde adres kunnen daar ook bij.`,
+    getKey: 'Een key maak je aan op aistudio.google.com, onder "Get API key".',
+    keyLabel: 'API-key',
+    keySet: 'Er is een key ingesteld.',
+    keyPlaceholder: 'Plak hier je key',
+    save: 'Key opslaan',
+    saved: 'Key opgeslagen.',
+    test: 'Test de key',
+    testing: 'Testen…',
+    testOk: (model: string) => `De key werkt. Model ${model} is bereikbaar.`,
+    remove: 'Key verwijderen',
+    removed: 'Key verwijderd. Scannen staat uit; handmatig invoeren werkt gewoon.',
+    model: (model: string) => `Model: ${model}`,
+    failures: {
+      network: 'Geen verbinding met Google. Controleer je internetverbinding en probeer het opnieuw.',
+      invalidKey: 'Google accepteert deze API-key niet. Controleer de key in Instellingen, of maak een nieuwe aan op aistudio.google.com.',
+      quota: 'De gratis limiet van Google is even bereikt. Wacht een minuut en probeer het opnieuw, of vul het formulier zelf in.',
+      unreadable: 'Het label is op deze foto niet te lezen. Maak een nieuwe foto: dichtbij, recht van voren, scherp en met genoeg licht.',
+      modelNotFound: (model: string) =>
+        `Google kent het model "${model}" niet (meer). Werk GEMINI_MODEL in src/geminiModel.ts bij naar de actuele Flash-naam uit AI Studio.`,
+      unavailable: 'Google is even niet bereikbaar of overbelast. Probeer het over een paar minuten opnieuw.',
+      unexpected: 'Er ging iets mis bij het scannen. Probeer het opnieuw, of vul het formulier zelf in.',
+    },
+  },
+
+  scan: {
+    title: 'Label scannen',
+    hint: 'Maak een foto van het waslabel. De app vult het formulier in; jij controleert het.',
+    takePhoto: 'Label fotograferen',
+    choosePhoto: 'Uit bibliotheek',
+    again: 'Opnieuw scannen',
+    scanning: 'Label lezen…',
+    photoError: 'Deze foto kon niet worden geopend. Probeer een andere.',
+    filled: (n: number) =>
+      `${n} ${n === 1 ? 'veld' : 'velden'} ingevuld vanuit de scan. Controleer de gemarkeerde velden voordat je opslaat.`,
+    lowConfidence:
+      'De scan is onzeker. Vergelijk de gemarkeerde velden zelf met het label; vooral de temperatuur.',
+    fromScan: 'uit scan',
+    keepLabelPhoto: 'Labelfoto bij dit item bewaren',
+    labelPhoto: 'Labelfoto',
+    removeLabelPhoto: 'Labelfoto verwijderen',
   },
 
   storage: {
@@ -320,4 +375,10 @@ export function formatBytes(bytes: number): string {
     unit++;
   }
   return `${value.toLocaleString('nl-NL', { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${units[unit]}`;
+}
+
+// One Dutch message with a next step per scan failure (SPEC.md §8.5).
+export function scanFailureText(failure: ScanFailure): string {
+  const f = nl.ai.failures;
+  return failure === 'modelNotFound' ? f.modelNotFound(GEMINI_MODEL) : f[failure];
 }
