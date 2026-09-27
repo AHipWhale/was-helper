@@ -642,3 +642,22 @@ verwijderen.
 **Geen scanknop zonder key, ook geen verwijzing.** Het formulier toont zonder key
 niets over scannen. Handmatig invoeren is het hoofdpad, en alleen Instellingen gaat
 over de key.
+
+### 2026-09-27 — Uitleg over de key zonder het woord "browseropslag"
+
+Bij "Labels scannen" in Instellingen stond: *"De key staat in de browseropslag van
+ahipwhale.github.io. Andere apps op hetzelfde adres kunnen daar ook bij."* Op
+verzoek van de eigenaar is dat herschreven. Voor iemand die niet technisch is, klinkt
+"browseropslag van ahipwhale.github.io" alsof de key in de cloud of op die website
+staat. Dat is precies wat niet gebeurt.
+
+De tekst zegt nu eerst waar de key wél staat (alleen op dit apparaat, in de browser
+zelf) en waar hij níet heen gaat (niet naar ahipwhale.github.io of een andere
+server, alleen naar Google bij het scannen). Daarna volgt de kanttekening uit
+SPEC §10.2: andere apps op hetzelfde adres kunnen op dit apparaat bij de key.
+
+De kanttekening is gebleven, want de gedeelde origin is een echt risico. Maar de
+volgorde is omgedraaid: eerst de geruststelling die klopt, dan de beperking. Houd
+teksten over opslag en privacy in dezelfde vorm: zeg in gewone woorden waar data
+staat en waar hij heen gaat, en gebruik geen technische termen die een verkeerd
+beeld geven.
