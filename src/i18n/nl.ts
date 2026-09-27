@@ -76,6 +76,7 @@ export const nl = {
     title: 'Instellingen',
     machineTitle: 'Wasmachine',
     machineBody: 'De programma\'s van je eigen wasmachine. De planner kiest hieruit.',
+    machineRow: 'Programma\'s en temperaturen van je wasmachine',
     checkNotice: 'Controleer deze lijst tegen de knop op je wasmachine en pas hem aan waar nodig.',
     checkNoticeDetail:
       'De namen op de knop kunnen per bouwjaar en taalinstelling afwijken, en niet alle temperaturen komen letterlijk uit de handleiding.',

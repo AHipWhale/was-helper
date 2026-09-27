@@ -60,3 +60,12 @@ export function MachineIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+// Mirror of the back arrow in ScreenHeader, for rows that open a subscreen.
+export function ChevronRightIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path {...stroke} strokeWidth="2.5" d="M9 5l7 7-7 7" />
+    </svg>
+  );
+}

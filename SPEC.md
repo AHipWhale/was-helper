@@ -325,8 +325,12 @@ geen maximum. Er is nog niets op gebouwd; zie §11 over vulgewicht.
    "Gewassen" die de items op schoon zet. Per item een knop om het terug naar de
    wasmand te sturen, en bij een overbeschermingswaarschuwing een knop "Splits
    deze lading" (§6.3).
-5. **Instellingen** — API-key, programmalijst van de wasmachine, export, import,
-   opslagstatus (§7.3).
+5. **Instellingen** — API-key en modelkeuze voor de labelscanner (§8.1), export,
+   import, opslagstatus (§7.3), en een rij naar het wasmachinescherm.
+   - **Wasmachine** (subscherm, `/settings/machine`) — de programmalijst van de
+     wasmachine (§4.3) met de controlemelding, "Programma toevoegen" en "Terugzetten
+     naar startlijst". Een programma openen of toevoegen gaat naar het
+     programmaformulier; de terugknop daar leidt terug naar dit scherm.
 6. **Verschonen** — overzicht van alle items met een `refreshIntervalDays`,
    gesorteerd op hoe ver over tijd ze zijn. Per item: naam, thumbnail, aantal dagen
    geleden, en een knop "Verschoond". Items die over tijd zijn staan bovenaan en

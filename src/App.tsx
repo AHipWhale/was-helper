@@ -5,6 +5,7 @@ import { ClosetScreen } from './screens/ClosetScreen';
 import { ItemDetailScreen } from './screens/ItemDetailScreen';
 import { ItemFormScreen } from './screens/ItemFormScreen';
 import { LoadsScreen } from './screens/LoadsScreen';
+import { MachineScreen } from './screens/MachineScreen';
 import { ProgramFormScreen } from './screens/ProgramFormScreen';
 import { RefreshScreen } from './screens/RefreshScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -23,6 +24,7 @@ function App() {
         <Route path="/items/new" element={<ItemFormScreen />} />
         <Route path="/items/:id" element={<ItemDetailScreen />} />
         <Route path="/items/:id/edit" element={<ItemFormScreen />} />
+        <Route path="/settings/machine" element={<MachineScreen />} />
         <Route path="/settings/programs/new" element={<ProgramFormScreen />} />
         <Route path="/settings/programs/:id" element={<ProgramFormScreen />} />
         <Route path="*" element={<ClosetScreen />} />
