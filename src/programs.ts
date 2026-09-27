@@ -10,9 +10,23 @@ const CHECKED_KEY = 'programs:checked';
 export async function seedProgramsOnce(): Promise<void> {
   await db.transaction('rw', db.programs, db.settings, async () => {
     if (await db.settings.get(SEEDED_KEY)) return;
-    await db.programs.bulkAdd(LG_GC3M108N3_PROGRAMS.map((p) => ({ ...p, id: crypto.randomUUID() })));
+    await db.programs.bulkAdd(startListWithIds());
     await db.settings.put({ key: SEEDED_KEY, value: true });
   });
+}
+
+// Replaces the whole program list with the start list. The list then has to be
+// checked against the machine again, so the check notice returns.
+export async function resetProgramsToStartList(): Promise<void> {
+  await db.transaction('rw', db.programs, db.settings, async () => {
+    await db.programs.clear();
+    await db.programs.bulkAdd(startListWithIds());
+    await db.settings.delete(CHECKED_KEY);
+  });
+}
+
+function startListWithIds() {
+  return LG_GC3M108N3_PROGRAMS.map((p) => ({ ...p, id: crypto.randomUUID() }));
 }
 
 // Whether the user has confirmed the list against the machine (SPEC.md §4.3).

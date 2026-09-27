@@ -1,15 +1,18 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { db } from '../db';
 import { useLiveQuery } from '../hooks/useLiveQuery';
 import { fabricClassLabels, nl } from '../i18n/nl';
 import { sortPrograms } from '../lib/programs';
-import { isProgramListChecked, markProgramListChecked } from '../programs';
+import { isProgramListChecked, markProgramListChecked, resetProgramsToStartList } from '../programs';
 import type { WashProgram } from '../types';
 
 export function SettingsScreen() {
   const programs = useLiveQuery(() => db.programs.toArray());
   const checked = useLiveQuery(() => isProgramListChecked());
+  const [confirmReset, setConfirmReset] = useState(false);
 
   return (
     <>
@@ -51,8 +54,29 @@ export function SettingsScreen() {
           >
             {nl.settings.addProgram}
           </Link>
+
+          <button
+            type="button"
+            onClick={() => setConfirmReset(true)}
+            className="min-h-12 rounded-xl border border-red-200 bg-white font-semibold text-red-700 active:bg-red-50"
+          >
+            {nl.settings.resetPrograms}
+          </button>
         </section>
       </main>
+
+      {confirmReset && (
+        <ConfirmDialog
+          title={nl.settings.resetConfirm}
+          body={nl.settings.resetConfirmBody}
+          confirmLabel={nl.settings.resetConfirmButton}
+          onConfirm={() => {
+            setConfirmReset(false);
+            void resetProgramsToStartList();
+          }}
+          onCancel={() => setConfirmReset(false)}
+        />
+      )}
     </>
   );
 }

@@ -53,6 +53,11 @@ export const nl = {
     markChecked: 'Lijst gecontroleerd',
     addProgram: 'Programma toevoegen',
     noPrograms: 'Nog geen programma\'s. Voeg de programma\'s van je wasmachine toe.',
+    resetPrograms: 'Terugzetten naar startlijst',
+    resetConfirm: 'Programmalijst terugzetten naar de startlijst?',
+    resetConfirmBody:
+      'Al je eigen wijzigingen gaan verloren: aangepaste, toegevoegde en verwijderde programma\'s. Daarna moet je de lijst opnieuw controleren.',
+    resetConfirmButton: 'Terugzetten',
   },
 
   program: {
