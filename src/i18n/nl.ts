@@ -1,6 +1,5 @@
 // All user-facing text. UI is Dutch, code is English (see CLAUDE.md).
 
-import { GEMINI_MODEL } from '../geminiModel';
 import type { ScanFailure } from '../lib/labelScan';
 import type { Category, ColorGroup, FabricClass } from '../types';
 
@@ -135,7 +134,7 @@ export const nl = {
     title: 'Labels scannen',
     body: 'Met een eigen API-key van Google AI Studio kan de app een foto van een waslabel uitlezen en het formulier alvast invullen. Zonder key werkt alles gewoon; je vult dan alles zelf in.',
     facts: [
-      'De gratis versie is ruim voldoende (ongeveer 15 scans per minuut en 1.500 per dag), dus het kost niets.',
+      'De gratis versie kost niets. Hoeveel scans per dag erin passen, hangt af van het model; zie hieronder.',
       'Bij de gratis versie mag Google je labelfoto\'s en de uitkomst gebruiken om zijn modellen te verbeteren.',
       'De gratis versie is niet bedoeld voor commercieel gebruik.',
       'De key blijft op dit apparaat en gaat alleen naar Google zelf.',
@@ -151,16 +150,37 @@ export const nl = {
     test: 'Test de key',
     testing: 'Testen…',
     testOk: (model: string) => `De key werkt. Model ${model} is bereikbaar.`,
+    modelTitle: 'Model',
+    modelWhyDefault:
+      'Flash Lite is de standaard. Elke scan is een voorstel dat je nakijkt, dus een lichter model kost hooguit wat correcties en geen verkeerde data. De daglimiet maakt het verschil tussen één avond en vier avonden je kast invoeren.',
+    models: {
+      'gemini-3.5-flash-lite': { name: 'Gemini 3.5 Flash Lite', description: 'Standaard. Sneller en lichter.' },
+      'gemini-3.8-flash': {
+        name: 'Gemini 3.8 Flash',
+        description:
+          'Sterker model, maar met een veel lagere daglimiet: genoeg voor af en toe een scan, te weinig om een hele garderobe in te voeren.',
+      },
+    } as Record<string, { name: string; description: string } | undefined>,
+    limits: (perMinute: number, perDay: number) => `Gratis: ${perMinute} scans per minuut, ${perDay} per dag.`,
+    limitsNote: (asOf: string) =>
+      `De limieten zijn die van de gratis versie, per ${asOf}. Ze gelden per project en kunnen veranderen. De actuele limieten staan in Google AI Studio:`,
+    limitsLink: 'aistudio.google.com',
+    customModel: 'Ander model',
+    customModelHint:
+      'Vul de exacte modelnaam uit Google AI Studio in, bijvoorbeeld als een model is uitgefaseerd of er een nieuw is. Limieten zijn dan niet bekend in de app.',
+    customModelPlaceholder: 'bijv. gemini-4.0-flash',
+    customModelSave: 'Model gebruiken',
+    customModelInvalid: 'Een modelnaam bestaat alleen uit kleine letters, cijfers, punten en streepjes, zonder spaties.',
+    modelSaved: (model: string) => `Model ingesteld: ${model}. Gebruik "Test de key" om te controleren of Google het kent.`,
     remove: 'Key verwijderen',
     removed: 'Key verwijderd. Scannen staat uit; handmatig invoeren werkt gewoon.',
-    model: (model: string) => `Model: ${model}`,
     failures: {
       network: 'Geen verbinding met Google. Controleer je internetverbinding en probeer het opnieuw.',
       invalidKey: 'Google accepteert deze API-key niet. Controleer de key in Instellingen, of maak een nieuwe aan op aistudio.google.com.',
       quota: 'De gratis limiet van Google is even bereikt. Wacht een minuut en probeer het opnieuw, of vul het formulier zelf in.',
       unreadable: 'Het label is op deze foto niet te lezen. Maak een nieuwe foto: dichtbij, recht van voren, scherp en met genoeg licht.',
       modelNotFound: (model: string) =>
-        `Google kent het model "${model}" niet (meer). Werk GEMINI_MODEL in src/geminiModel.ts bij naar de actuele Flash-naam uit AI Studio.`,
+        `Google kent het model "${model}" niet (meer). De modelnaam is mogelijk verouderd. Kies een ander model bij Instellingen › Labels scannen.`,
       unavailable: 'Google is even niet bereikbaar of overbelast. Probeer het over een paar minuten opnieuw.',
       unexpected: 'Er ging iets mis bij het scannen. Probeer het opnieuw, of vul het formulier zelf in.',
     },
@@ -179,6 +199,7 @@ export const nl = {
     lowConfidence:
       'De scan is onzeker. Vergelijk de gemarkeerde velden zelf met het label; vooral de temperatuur.',
     fromScan: 'uit scan',
+    scannedWith: (model: string) => `Gescand met ${model}`,
     keepLabelPhoto: 'Labelfoto bij dit item bewaren',
     labelPhoto: 'Labelfoto',
     removeLabelPhoto: 'Labelfoto verwijderen',
@@ -378,7 +399,12 @@ export function formatBytes(bytes: number): string {
 }
 
 // One Dutch message with a next step per scan failure (SPEC.md §8.5).
-export function scanFailureText(failure: ScanFailure): string {
+export function scanFailureText(failure: ScanFailure, model: string): string {
   const f = nl.ai.failures;
-  return failure === 'modelNotFound' ? f.modelNotFound(GEMINI_MODEL) : f[failure];
+  return failure === 'modelNotFound' ? f.modelNotFound(model) : f[failure];
+}
+
+// Display name of a model: the known name, or the id for a typed-in model.
+export function modelName(id: string): string {
+  return nl.ai.models[id]?.name ?? id;
 }

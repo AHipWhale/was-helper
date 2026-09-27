@@ -1,4 +1,5 @@
 import { db } from './db';
+import { DEFAULT_MODEL, normalizeModelName } from './lib/geminiModels';
 
 // The Gemini API key lives in IndexedDB, entered by the user in Instellingen
 // (CLAUDE.md, hard rule 2). It is never logged, never shown in an error and
@@ -16,4 +17,19 @@ export async function setApiKey(key: string): Promise<void> {
 
 export async function removeApiKey(): Promise<void> {
   await db.settings.delete(API_KEY);
+}
+
+// The chosen Gemini model, next to the key and under the same prefix. Without
+// a stored choice the default model is used.
+const MODEL = 'gemini:model';
+
+export async function getModel(): Promise<string> {
+  const value = (await db.settings.get(MODEL))?.value;
+  // Checked again on reading: the name goes into the request URL.
+  return (typeof value === 'string' && normalizeModelName(value)) || DEFAULT_MODEL;
+}
+
+// Expects a name already checked with normalizeModelName.
+export async function setModel(model: string): Promise<void> {
+  await db.settings.put({ key: MODEL, value: model });
 }

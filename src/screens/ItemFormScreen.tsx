@@ -10,7 +10,7 @@ import { db } from '../db';
 import { useGoBack } from '../hooks/useGoBack';
 import { useNow } from '../hooks/useNow';
 import { requestPersistence } from '../storage';
-import { categoryLabels, colorGroupLabels, fabricClassLabels, nl } from '../i18n/nl';
+import { categoryLabels, colorGroupLabels, fabricClassLabels, modelName, nl } from '../i18n/nl';
 import { createItem, updateItem, type ItemFields } from '../items';
 import type { ScanSuggestion, ScannedFields } from '../lib/labelScan';
 import { suggestedRefreshInterval } from '../lib/refresh';
@@ -154,7 +154,13 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
   // SPEC.md §8.4: a scan is a proposal. Fields it filled are marked until the
   // user changes them.
   const [scannedFields, setScannedFields] = useState<ReadonlySet<string>>(new Set());
-  const [scan, setScan] = useState<{ confidence: ScanSuggestion['confidence']; labelPhoto: ArrayBuffer; count: number }>();
+  // `model` is shown with the proposal and never stored on the item.
+  const [scan, setScan] = useState<{
+    confidence: ScanSuggestion['confidence'];
+    labelPhoto: ArrayBuffer;
+    count: number;
+    model: string;
+  }>();
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -167,7 +173,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
   };
   const fromScan = (key: ScannableKey) => scannedFields.has(key);
 
-  function applyScan(suggestion: ScanSuggestion, labelPhoto: ArrayBuffer) {
+  function applyScan(suggestion: ScanSuggestion, labelPhoto: ArrayBuffer, model: string) {
     const { fields } = suggestion;
     setForm((f) => ({
       ...f,
@@ -179,7 +185,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
     }));
     const filled = VISIBLE_SCAN_FIELDS.filter((key) => key in fields);
     setScannedFields(new Set(filled));
-    setScan({ confidence: suggestion.confidence, labelPhoto, count: filled.length });
+    setScan({ confidence: suggestion.confidence, labelPhoto, count: filled.length, model });
   }
   const missing = missingFields(form);
   const now = useNow();
@@ -260,7 +266,10 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
 
         {scan && (
           <div role="status" className="flex flex-col gap-3 rounded-xl bg-white p-4 text-sm">
-            <p className="text-slate-700">{nl.scan.filled(scan.count)}</p>
+            <p className="text-slate-700">
+              {nl.scan.filled(scan.count)}{' '}
+              <span className="text-xs text-slate-400">{nl.scan.scannedWith(modelName(scan.model))}</span>
+            </p>
             {scan.confidence === 'low' && (
               <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900">{nl.scan.lowConfidence}</p>
             )}

@@ -1,4 +1,3 @@
-import { GEMINI_MODEL } from './geminiModel';
 import { bytesToBase64 } from './lib/base64';
 import {
   buildScanRequest,
@@ -47,14 +46,17 @@ async function request(path: string, apiKey: string, init: RequestInit = {}): Pr
   return body;
 }
 
+// `model` must be a name checked with normalizeModelName, as it goes into the
+// URL path.
+
 // "Test de key": one small call that uses no quota. It asks Google for the
-// configured model, which checks the key, the connection and the model name.
-export async function testApiKey(apiKey: string): Promise<void> {
-  await request(`models/${GEMINI_MODEL}`, apiKey);
+// chosen model, which checks the key, the connection and the model name.
+export async function testApiKey(apiKey: string, model: string): Promise<void> {
+  await request(`models/${model}`, apiKey);
 }
 
-export async function scanLabel(apiKey: string, jpeg: ArrayBuffer): Promise<ScanSuggestion> {
-  const body = await request(`models/${GEMINI_MODEL}:generateContent`, apiKey, {
+export async function scanLabel(apiKey: string, model: string, jpeg: ArrayBuffer): Promise<ScanSuggestion> {
+  const body = await request(`models/${model}:generateContent`, apiKey, {
     method: 'POST',
     body: JSON.stringify(buildScanRequest(bytesToBase64(jpeg))),
   });

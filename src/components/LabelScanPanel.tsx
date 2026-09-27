@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { getApiKey } from '../apiKey';
+import { getApiKey, getModel } from '../apiKey';
 import { GeminiError, scanLabel } from '../gemini';
 import { useLiveQuery } from '../hooks/useLiveQuery';
 import { nl, scanFailureText } from '../i18n/nl';
@@ -8,7 +8,8 @@ import type { ScanSuggestion } from '../lib/labelScan';
 
 interface Props {
   scanned: boolean;
-  onResult: (suggestion: ScanSuggestion, labelPhoto: ArrayBuffer) => void;
+  // `model` is the model that read this label; shown with the proposal only.
+  onResult: (suggestion: ScanSuggestion, labelPhoto: ArrayBuffer, model: string) => void;
 }
 
 // "Label scannen" in the item form (SPEC.md §8.4). Renders nothing without an
@@ -27,6 +28,7 @@ export function LabelScanPanel({ scanned, onResult }: Props) {
     if (!file) return;
     setBusy(true);
     setError(undefined);
+    const model = await getModel();
     try {
       // 1024 px for the AI and for an optional stored label photo (SPEC.md §7.1).
       let jpeg: ArrayBuffer;
@@ -38,12 +40,12 @@ export function LabelScanPanel({ scanned, onResult }: Props) {
       }
       const key = await getApiKey();
       if (!key) return;
-      onResult(await scanLabel(key, jpeg), jpeg);
+      onResult(await scanLabel(key, model, jpeg), jpeg, model);
     } catch (e) {
       const failure = e instanceof GeminiError ? e.failure : 'unexpected';
       // Only the failure kind is logged; never the key or the request.
       console.warn('Label scan failed:', failure);
-      setError(scanFailureText(failure));
+      setError(scanFailureText(failure, model));
     } finally {
       setBusy(false);
     }
