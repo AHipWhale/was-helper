@@ -175,13 +175,23 @@ interface WashLoad {
   id: string;
   itemIds: string[];
   colorGroup: ColorGroup;
-  tempC: number;
-  programId: string;
+  handwash: boolean;         // items die niet in de machine mogen, zie §6.1
   status: 'planned' | 'done';
   createdAt: number;
   completedAt?: number;
+  tempC?: number;            // vastgelegd bij afvinken
+  programId?: string;        // vastgelegd bij afvinken; leeg bij handwas
 }
 ```
+
+Zolang een lading gepland is, worden temperatuur, programma en waarschuwingen
+live berekend uit de huidige items en programma's. Pas bij "Gewassen" worden de
+gebruikte temperatuur en het programma vastgelegd. Zo verwijst een geplande lading
+nooit naar een programma dat intussen verwijderd of teruggezet is.
+
+Een geplande lading bevat alleen items die vuil en ongewijzigd zijn sinds het
+plannen. Wordt een item bewerkt, gewassen, teruggezet naar de kast of verwijderd,
+dan verlaat het zijn lading. Een lege lading verdwijnt.
 
 ### 4.5 Verschoningsritme
 
@@ -231,10 +241,13 @@ toch altijd samen wast. Dat is een invoerkeuze, geen datamodel.
 2. **Item toevoegen / bewerken** — foto maken of kiezen, naam, categorie,
    kleurgroep, temperatuur, programmaklasse, vlaggen, notities. Knop "Label scannen"
    die het AI-pad start (§8).
-3. **Wasmand** — alle items met `isDirty: true`. Knop "Ladingen samenstellen".
+3. **Wasmand** — alle items met `isDirty: true` die nog niet in een geplande
+   lading zitten. Knop "Ladingen samenstellen".
 4. **Ladingen** — resultaat van de planner: per lading de items, de temperatuur,
    het aanbevolen programma en eventuele waarschuwingen. Per lading een knop
-   "Gewassen" die de items op schoon zet.
+   "Gewassen" die de items op schoon zet. Per item een knop om het terug naar de
+   wasmand te sturen, en bij een overbeschermingswaarschuwing een knop "Splits
+   deze lading" (§6.3).
 5. **Instellingen** — API-key, programmalijst van de wasmachine, export, import,
    opslagstatus (§7.3).
 6. **Verschonen** — overzicht van alle items met een `refreshIntervalDays`,
@@ -260,7 +273,9 @@ Volledig deterministisch. Geen AI. Implementeren als pure functies in
 worden nooit gemengd.
 
 **Stap 3.** Binnen een kleurgroep worden items met `maxTempC: null` afgesplitst naar
-een aparte "handwas"-lading, want die mogen niet in de machine.
+een aparte "handwas"-lading, want die mogen niet in de machine. Hetzelfde geldt voor
+items met `fabricClass: 'handwash'`: een label dat handwas voorschrijft sluit
+machinewas uit, ook op het zachtste programma.
 
 **Stap 4.** Binnen wat overblijft kan splitsing nodig zijn als de kwetsbaarheden te
 ver uiteenlopen, zie 6.3.
@@ -292,7 +307,31 @@ dat item en het voorstel het apart te wassen. Splits niet automatisch — dat is
 keuze van de gebruiker.
 
 Zelfde logica voor temperatuur: als één item de lading van 60 naar 30 dwingt terwijl
-het om handdoeken gaat, meld dat.
+het om handdoeken gaat, meld dat. Eén stap is één positie in 30 / 40 / 60 / 95:
+van 60 naar 40 is één stap en geeft geen melding, van 60 naar 30 zijn er twee.
+
+De waarschuwing geldt alleen als de afwijkende items niet de meerderheid van de
+lading zijn. Anders trekt niet "één item" de lading omlaag.
+
+**Splits deze lading.** Bij elke overbeschermingswaarschuwing staat een knop "Splits
+deze lading" die de genoemde items in een eigen lading van dezelfde kleurgroep zet.
+De rest van de lading wordt opnieuw berekend. Splits nooit automatisch: de knop is
+er, de keuze is van de gebruiker.
+
+**Items uit een lading halen.** Per item in een voorgestelde lading staat een knop
+die het terug naar de wasmand stuurt. Temperatuur en programma van de lading worden
+daarna opnieuw berekend, want het weghalen van precies dat ene item is vaak de reden
+om het te doen. Items tussen ladingen verplaatsen kan niet: dat zou de kleurscheiding
+kunnen doorbreken. Wat terug in de wasmand ligt, gaat met een volgende "Ladingen
+samenstellen" in een nieuwe lading. "Alles opnieuw samenstellen" op het
+ladingenscherm voegt alles opnieuw samen; splitsingen vervallen dan.
+
+**Kleine lading.** Heeft een machinelading minder dan `SMALL_LOAD_THRESHOLD` items
+(nu 4, één constante in `src/lib/planner.ts`), toon dan een neutrale melding dat het
+misschien de moeite niet is. Nooit blokkeren. Het aantal items is een ruwe maat, er
+zijn geen gewichten. Geen melding als de lading beddengoed bevat, want één
+dekbedovertrek vult de trommel al. Ook geen melding voor een item met
+`washSeparately`, dat toch alleen moet, en niet voor handwasladingen.
 
 ### 6.4 Vertaling naar een machineprogramma
 
@@ -307,6 +346,15 @@ kandidaat = programma's waarvoor geldt:
 Een zachter programma is altijd veilig, een ruwer nooit. Van de kandidaten wordt het
 programma gekozen met de hoogste `rank` die nog toegestaan is — het minst
 overdreven zachte programma dat veilig is, want fijnwasprogramma's reinigen minder goed.
+
+Bij gelijke `rank` beslist, in deze volgorde:
+
+1. `preferredColorGroups`: een programma met de kleurgroep van de lading gaat voor
+   een algemeen programma, en een algemeen programma gaat voor een programma dat
+   voor een andere kleur bedoeld is (§4.3);
+2. de hoogste haalbare temperatuurinstelling;
+3. het programma met de meeste temperatuuropties, het meest algemene;
+4. de naam, alfabetisch.
 
 De aanbevolen temperatuurinstelling is de hoogste waarde in `tempOptions` die
 `<= lading.tempC` is.

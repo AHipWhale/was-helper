@@ -334,3 +334,104 @@ Keuzes daarbij:
   `programId`, en na terugzetten (of na het verwijderen van één programma) kan die
   verwijzing leeg zijn. De planner moet een lading met een onbekend programma dus
   netjes afhandelen, niet ervan uitgaan dat het id altijd bestaat.
+
+### 2026-09-27 — Drie aanvullingen op de planner, door de eigenaar beslist
+
+Bij de start van fase 5 heeft de eigenaar drie aanvullingen op SPEC §6.3 en §6.4
+vastgesteld. Ze staan nu in de SPEC.
+
+1. **Waarschuwing met actie.** Bij overbescherming waarschuwt de app zoals §6.3
+   beschrijft en biedt daarnaast een knop "Splits deze lading". Die zet het
+   afwijkende item in een eigen lading. Het oorspronkelijke "splits niet
+   automatisch" blijft staan: de knop is er, de keuze is van de gebruiker. Een
+   waarschuwing zonder actie liet de gebruiker het werk zelf doen.
+2. **Items uit een lading halen.** Per item een knop terug naar de wasmand, waarna
+   temperatuur en programma opnieuw berekend worden. Het weghalen van precies dat
+   ene item is vaak de reden om het te doen. Items tussen ladingen verplaatsen kan
+   bewust niet, want dat zou de kleurscheiding kunnen doorbreken. Terug naar de
+   wasmand en opnieuw laten plannen houdt de planner verantwoordelijk voor de
+   regels.
+3. **Waarschuwing bij een kleine lading.** Een neutrale melding, nooit blokkerend.
+   Het aantal items is de maat, geen gewichten, want die houdt de app niet bij
+   (zie SPEC §11 over vulgewicht). De drempel is één constante,
+   `SMALL_LOAD_THRESHOLD` in `src/lib/planner.ts`. Geen melding als er beddengoed
+   in zit, want één dekbedovertrek vult de trommel al.
+
+### 2026-09-27 — Geplande ladingen rekenen live, vastleggen pas bij afvinken
+
+`WashLoad` had in de SPEC een verplichte `tempC` en `programId`. Die zijn nu
+optioneel en worden pas ingevuld als de lading op "Gewassen" gaat. Zolang een
+lading gepland is, rekent het ladingenscherm temperatuur, programma en
+waarschuwingen elke keer opnieuw uit met `analyzeLoad`.
+
+Waarom: aanvulling 2 hierboven vraagt om herberekening na het weghalen van een
+item, en de beslissing van 2026-09-27 over de programmalijst zegt dat een lading
+niet mag vastlopen op een programma-id dat na terugzetten niet meer bestaat.
+Live rekenen lost beide op zonder extra code. Wat wél vastligt, is wat er echt
+gewassen is.
+
+De keerzijde is een invariant die bewaakt moet worden: een geplande lading bevat
+alleen items die vuil en ongewijzigd zijn sinds het plannen. `src/items.ts` haalt
+een item uit zijn lading zodra het bewerkt, schoon gezet of verwijderd wordt. Een
+bewerkt item gaat terug naar de wasmand, zodat een gewijzigde kleurgroep of
+temperatuur nooit stil in een oude lading blijft hangen. Een nieuw `handwash`-veld
+onthoudt of een lading voor de wasbak is.
+
+### 2026-09-27 — Handwas-items gaan naar de handwaslading
+
+SPEC §6.1 splitste alleen `maxTempC: null` af naar de handwaslading. Een item met
+`fabricClass: 'handwash'` en een temperatuur zou dan in de machinelading
+terechtkomen en de hele lading naar "geen programma, met de hand wassen" trekken.
+Het item van 2026-09-26 over de LG zegt al dat een handwaslabel machinewas
+uitsluit, ook op Wol. Die regel is nu consequent doorgetrokken: beide gevallen
+gaan naar de handwaslading van hun kleurgroep. Aangepast in SPEC §6.1.
+
+### 2026-09-27 — Volgorde bij gelijkwaardige programma's
+
+§6.4 zegt "hoogste rank", maar de LG heeft drie katoenprogramma's (Katoen, Eco
+40-60, Baby Care) en vier synthetische met gelijke temperaturen. Er is dus een
+vaste tie-break nodig, anders hangt het advies af van de volgorde in de database.
+De volgorde is:
+
+1. `preferredColorGroups`, zoals §4.3 het bedoelt;
+2. de hoogste haalbare temperatuur;
+3. het programma met de meeste temperatuuropties, als maat voor "algemeen";
+4. de naam.
+
+Gevolg bij de startlijst: katoen wordt "Katoen" en niet Baby Care of Eco. Een
+synthetische lading wordt "Easy Care", puur alfabetisch voor Gemengde stof,
+Intensief en Sport. Dat laatste is willekeurig. De alternatieven staan er altijd
+onder, dus de gebruiker ziet de keus. Wil de eigenaar liever Gemengde stof voor
+gemengde ladingen, dan is een volgorde- of voorkeursveld op het programma de
+nette oplossing, en niet een speciale regel in de planner.
+
+### 2026-09-27 — Invulling van de waarschuwingen
+
+- **Eén stap bij temperatuur** is één positie in 30 / 40 / 60 / 95, naar analogie
+  van de stofklassen. Van 60 naar 30 waarschuwt dus (SPEC-voorbeeld), van 60 naar
+  40 niet.
+- **"Eén item trekt omlaag"** geldt alleen als de afwijkende items niet de
+  meerderheid zijn. Anders is het geen uitschieter maar de lading zelf.
+- **Kleine lading:** drempel 4, dus een melding bij 1 tot 3 items. Geen melding bij
+  een `washSeparately`-item (dat moet toch alleen) en niet bij handwas (geen
+  machine).
+- De temperatuurwaarschuwing geldt voor elke lading, niet alleen als er handdoeken
+  in zitten. Het handdoekvoorbeeld in §6.3 is een voorbeeld, geen voorwaarde.
+
+### 2026-09-27 — Wasmand en ladingen apart, samenstellen is aanvullend
+
+De wasmand toont alleen vuile items die nog niet in een geplande lading zitten.
+"Ladingen samenstellen" plant alleen die items en laat bestaande ladingen,
+inclusief splitsingen, met rust. Wie een item later in de wasmand gooit en het bij
+de bestaande lading wil hebben, gebruikt "Alles opnieuw samenstellen". Die knop
+zegt er zelf bij dat splitsingen dan vervallen. Stil opnieuw plannen bij elke
+toevoeging zou de keuzes van de gebruiker ongedaan maken, en die zijn in de
+aanvullingen hierboven juist expliciet van de gebruiker gemaakt.
+
+Ladingen is een eigen tab (vijf in totaal) in plaats van een subscherm van de
+wasmand. Het is het scherm dat je gebruikt staand bij de machine, en SPEC §5 noemt
+het als apart scherm.
+
+De losse knop "Gewassen" per item in de wasmand (zie "Handmatig afvinken in de
+wasmand tot fase 5") blijft, maar minder prominent. Hij is voor wat buiten de
+planner om gewassen wordt. De hoofdroute is nu een lading afvinken.
