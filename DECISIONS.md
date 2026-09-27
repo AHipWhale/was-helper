@@ -661,3 +661,51 @@ volgorde is omgedraaid: eerst de geruststelling die klopt, dan de beperking. Hou
 teksten over opslag en privacy in dezelfde vorm: zeg in gewone woorden waar data
 staat en waar hij heen gaat, en gebruik geen technische termen die een verkeerd
 beeld geven.
+
+### 2026-09-28 — Modelkeuze voor de labelscanner
+
+Dit vervangt de vaste constante `GEMINI_MODEL` uit "Labelscanner: hoe de
+AI-uitkomst een voorstel blijft". De eigenaar wil tussen een Flash- en een
+Flash-Lite-model kunnen wisselen en het verschil zien, zonder in de code te duiken.
+Instellingen heeft nu een keuzelijst: Gemini 3.5 Flash Lite (standaard), Gemini 3.8
+Flash, en een vrij invoerveld. De bekende modellen staan in
+`src/lib/geminiModels.ts`, de keuze in `settings` onder `gemini:model`, naast de key.
+
+**Waarom de lijst uitbreidbaar is.** Google faseert modellen uit en brengt nieuwe
+uit, sneller dan deze app wordt bijgewerkt. Een vaste lijst zonder vrij veld betekent
+dat de scanner op de dag van een uitfasering stopt, en dan alleen met een
+codewijziging en een nieuwe deploy weer werkt. Met het vrije veld typt de eigenaar
+de nieuwe naam uit AI Studio in, en "Test de key" (die met het gekozen model test)
+laat meteen zien of Google hem kent. Het veld accepteert alleen tekens waaruit een
+model-id bestaat, omdat de naam in de URL van het verzoek komt. Een onbekend model
+krijgt een eigen melding die naar de modelkeuze verwijst, en niet de algemene
+netwerkfout: juist bij een zelf ingetypte naam moet duidelijk zijn dat de naam het
+probleem is.
+
+**Waarom limieten met een datum erbij staan.** De verschillen tussen de modellen
+zitten vooral in de gratis limieten: 500 tegenover 20 scans per dag. Dat is
+precies wat de eigenaar moet weten om te kiezen. Maar Google stelt die limieten per
+project en per tier vast en past ze aan zonder aankondiging. Als vaststaand feit in
+de interface zijn ze binnen een paar maanden onjuist, zonder dat iemand het merkt.
+Met "per september 2026" erbij en een link naar AI Studio is een verouderd getal
+herkenbaar als verouderd. Voor een zelf ingevuld model toont de app geen limieten:
+een verzonnen getal is erger dan geen getal (zie ook de referentiedata uit de
+handleiding). Om dezelfde reden staan er geen claims over hoe goed een model labels
+leest, alleen wat bekend is.
+
+**Waarom Flash Lite de standaard is.** Elke scan is een voorstel dat de gebruiker
+nakijkt voordat hij opslaat. Een lichter model kost dus hooguit wat extra correcties,
+geen verkeerde data. De daglimiet bepaalt of een garderobe in één avond of in vier
+avonden ingevoerd is. Deze afweging staat in één regel in de interface.
+
+**Waarom het gebruikte model níet per item wordt bewaard.** Bij elk scanvoorstel
+staat klein welk model het heeft uitgelezen, maar dat wordt niet opgeslagen bij het
+kledingstuk. De opdracht vroeg op één plek expliciet om het niet op te slaan, en op
+een andere plek om vast te leggen "waarom het per item wordt bewaard". Die twee
+spreken elkaar tegen; de expliciete en gedetailleerde instructie is gevolgd.
+De reden: na het opslaan zijn de gegevens van de gebruiker, niet van het model. Hij
+heeft ze nagekeken en misschien aangepast, dus "gescand met X" zou na opslaan iets
+suggereren wat niet meer klopt. Het model tonen is bedoeld om direct na de scan het
+verschil tussen de modellen te zien, en daarvoor is het voorstel de juiste plek.
+Moet het ooit wel per item bewaard worden, dan is dat een nieuwe beslissing, en
+hoort het ook in de export.

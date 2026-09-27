@@ -552,23 +552,46 @@ browser met een key die de gebruiker zelf in instellingen invoert en die in
 IndexedDB staat. Geen proxy, geen backend.
 
 Wat de gebruiker moet weten, te tonen bij het invoerveld voor de key:
-- De gratis tier is ruim voldoende (Flash zit rond 15 requests per minuut en 1.500
-  per dag), dus dit kost niets.
+- De gratis tier kost niets. Hoeveel scans per dag erin passen, hangt af van het
+  gekozen model (zie "Modelkeuze" hieronder).
 - Op de gratis tier kan Google invoer en uitvoer gebruiken voor modelverbetering.
 - De gratis tier is niet bedoeld voor commercieel gebruik.
 - De key verlaat het apparaat niet, behalve richting Google zelf.
 
-**Modelnaam.** De naam van het Gemini-model staat op precies één plek:
-`GEMINI_MODEL` in `src/geminiModel.ts`. Modelnamen veranderen regelmatig; de
-eigenaar controleert de actuele Flash-naam in AI Studio en werkt de constante bij.
+**Modelkeuze.** Instellingen heeft een keuzelijst met twee bekende modellen en een
+vrij invoerveld voor elke andere modelnaam:
+
+| Model | id | Gratis tier, per september 2026 | Beschrijving |
+|---|---|---|---|
+| Gemini 3.5 Flash Lite | `gemini-3.5-flash-lite` | 15 per minuut, 500 per dag | standaard; sneller en lichter |
+| Gemini 3.8 Flash | `gemini-3.8-flash` | 5 per minuut, 20 per dag | sterker model; genoeg voor af en toe een scan, te weinig om een hele garderobe in te voeren |
+
+- De lijst staat in `src/lib/geminiModels.ts`, de Nederlandse beschrijvingen in
+  `src/i18n/nl.ts`.
+- De limieten worden nooit als vaststaand feit getoond: altijd met de datum erbij,
+  met de opmerking dat ze per project en per tier gelden en kunnen veranderen, en met
+  een link naar Google AI Studio. Voor een zelf ingevuld model toont de app geen
+  limieten.
+- Over de modellen staat alleen wat bekend is. Geen claims over hoe goed een model
+  labels leest zonder bron.
+- Flash Lite is de standaard. Elke scan is een voorstel dat de gebruiker nakijkt, dus
+  een lichter model kost hooguit wat correcties en geen verkeerde data. De daglimiet
+  maakt het verschil tussen één avond en vier avonden invoeren. Dit staat in één
+  regel in de interface.
+- Een zelf ingevulde naam wordt opgeschoond: spaties eromheen en een geplakt
+  `models/`-voorvoegsel verdwijnen, en hoofdletters worden kleine letters. Alleen
+  kleine letters, cijfers, punten en streepjes zijn toegestaan, want de naam komt in
+  de URL van het verzoek.
+- Het gekozen model staat in de `settings`-tabel onder `gemini:model`, naast
+  `gemini:apiKey`. Zonder keuze geldt de standaard.
 
 **De key.** De key staat in de `settings`-tabel en gaat alleen mee in de header
 `x-goog-api-key`, nooit in de URL. Hij wordt nooit gelogd, verschijnt nooit in een
 foutmelding en zit niet in de back-up (§7.4). Instellingen is het enige scherm dat
 om een key vraagt. Zonder key toont het itemformulier geen scanknop.
 
-**Test de key.** Instellingen heeft een knop die één kleine aanroep doet
-(`GET models/{GEMINI_MODEL}`, zonder quotaverbruik). Die onderscheidt: key werkt, key
+**Test de key.** Instellingen heeft een knop die één kleine aanroep doet met het
+gekozen model (`GET models/{model}`, zonder quotaverbruik). Die onderscheidt: key werkt, key
 ongeldig, geen verbinding, limiet bereikt, en model onbekend. Zo is een mislukte scan
 te onderscheiden van een verkeerde key, en een verouderde modelnaam van al het
 andere.
@@ -625,6 +648,8 @@ Invulling:
 - Leest de scan niets specifieks (alles `null`) en is de confidence `low`, dan geldt
   de foto als onleesbaar.
 - "Opnieuw scannen" met een nieuwe foto vervangt het voorstel.
+- Bij elk scanvoorstel staat klein welk model het heeft uitgelezen. Dit wordt niet
+  bij het item opgeslagen.
 - De foto voor de AI is 1024 px (§7.1). Na een scan kan de gebruiker per item
   aanvinken dat de labelfoto bewaard wordt. Standaard staat dat uit.
 
@@ -632,8 +657,11 @@ Invulling:
 
 Netwerkfout, ongeldige key, quota-overschrijding (HTTP 429) en onleesbare foto
 krijgen elk een eigen Nederlandse foutmelding met een bruikbare vervolgstap.
-Daarnaast hebben een onbekend model (HTTP 404) en een storing bij Google (5xx) een
-eigen melding. De foutmeldingen bevatten nooit de key of de tekst van de server. De app
+Daarnaast hebben een onbekend model en een storing bij Google (5xx) een eigen
+melding. Een onbekend model (HTTP 404, of een 400 die over het model gaat) is de fout
+die je krijgt als je zelf een naam intypt. De melding zegt dat de modelnaam mogelijk
+verouderd is en verwijst naar de modelkeuze in Instellingen; hij hergebruikt niet de
+netwerkfout. De foutmeldingen bevatten nooit de key of de tekst van de server. De app
 moet zonder key volledig bruikbaar blijven — handmatig invoeren is het
 standaardpad, scannen is een versnelling.
 

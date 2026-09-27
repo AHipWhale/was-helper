@@ -92,11 +92,11 @@ The planner is deterministic: grouping, temperature and program choice are plain
 
 The scanner is optional. Without an API key the app is fully usable — manual entry is the main path, scanning only speeds it up, and no screen except the settings asks for a key.
 
-To enable it, create a key in Google AI Studio and paste it under *Instellingen → Labels scannen*. The *Test de key* button checks the key, the connection and the model name in one call. The key is stored in IndexedDB on the device and is sent only to Google, in a request header; it is not logged, not shown in error messages and not included in backups.
+To enable it, create a key in Google AI Studio and paste it under *Instellingen → Labels scannen*. The *Test de key* button checks the key, the connection and the chosen model in one call. The key is stored in IndexedDB on the device and is sent only to Google, in a request header; it is not logged, not shown in error messages and not included in backups.
 
-According to the spec, Gemini's free tier is plenty for this use (at the time of writing, roughly 15 requests per minute and 1,500 per day). On the free tier, Google may use the input and output to improve its models, and the free tier is not meant for commercial use.
+The settings also let you choose the model: Gemini 3.5 Flash Lite (the default) or Gemini 3.8 Flash, or any other model name typed in by hand, so the app keeps working when Google retires or releases a model. Their free-tier limits differ a lot — as of September 2026, 500 requests a day for Flash Lite against 20 for Flash — and the app shows them with that date and a link to Google AI Studio, because they are set per project and change over time. The known models live in `src/lib/geminiModels.ts`.
 
-The model name is a single constant, `GEMINI_MODEL` in `src/geminiModel.ts`. Model names change regularly; check the current Flash model in AI Studio and update it there.
+The free tier costs nothing. On the free tier, Google may use the input and output to improve its models, and it is not meant for commercial use.
 
 ## Deployment
 
