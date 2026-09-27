@@ -16,13 +16,16 @@ test('every reference row is reachable from the start list', () => {
   for (const row of LG_GC3M108N3_REFERENCE) assert.ok(keys.has(row.referenceKey), row.manualLabel);
 });
 
-test('the start list links Katoen, Eco 40-60, Mix and Quick 30, and not Intensief', () => {
-  const byName = Object.fromEntries(LG_GC3M108N3_PROGRAMS.map((p) => [p.name, p.referenceKey]));
-  assert.equal(byName['Katoen'], 'lg-gc3m108n3/cotton');
-  assert.equal(byName['Eco 40-60'], 'lg-gc3m108n3/eco-40-60');
-  assert.equal(byName['Gemengde stof (Mix)'], 'lg-gc3m108n3/mix');
-  assert.equal(byName['Quick 30'], 'lg-gc3m108n3/quick-30');
-  assert.equal(byName['Intensief / Outdoor'], undefined);
+test('the start list links Katoen, Eco 40-60, Mix and Snelwas 30, and nothing else', () => {
+  const linked = Object.fromEntries(
+    LG_GC3M108N3_PROGRAMS.filter((p) => p.referenceKey).map((p) => [p.name, p.referenceKey]),
+  );
+  assert.deepEqual(linked, {
+    Katoen: 'lg-gc3m108n3/cotton',
+    'Eco 40-60': 'lg-gc3m108n3/eco-40-60',
+    Mix: 'lg-gc3m108n3/mix',
+    'Snelwas 30': 'lg-gc3m108n3/snelwas-30',
+  });
 });
 
 test('the table has the eight rows from the manual, in order', () => {

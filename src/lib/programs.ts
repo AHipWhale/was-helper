@@ -5,23 +5,28 @@ export const PROGRAM_TEMPS = [20, 30, 40, 60, 95] as const;
 
 export type ProgramFields = Omit<WashProgram, 'id'>;
 
-// Start list for the LG GC3M108N3, see SPEC.md §4.3. The user checks it
-// against the machine and edits it. This machine has no handwash program on
-// purpose: handwash loads must not get a machine program (SPEC.md §4.3).
+// Start list for the LG GC3M108N3: the positions on the machine's program
+// dial, as read off the machine by the owner, in dial order (SPEC.md §4.3).
+// Earlier lists came from webshop specifications and did not match the dial;
+// do not bring back those names (DECISIONS.md). The user checks the list
+// against the machine and edits it.
+//
+// Deliberately not on the list:
+// - "Spoelen + Centrifugeren" and drum cleaning: after-treatments, not wash
+//   programs. The planner must never propose them.
+// - Intensief: an option on top of Katoen, not a program of its own.
+// - A handwash program: the machine has none, so handwash loads get no machine
+//   program (SPEC.md §4.3).
 export const LG_GC3M108N3_PROGRAMS: readonly ProgramFields[] = [
-  { name: 'Katoen', fabricClass: 'cotton', tempOptions: [20, 30, 40, 60, 95], note: 'Het werkprogramma voor handdoeken en beddengoed', referenceKey: 'lg-gc3m108n3/cotton' },
-  { name: 'Eco 40-60', fabricClass: 'cotton', tempOptions: [40, 60], note: 'Vast programma, lange duur, laagste verbruik', referenceKey: 'lg-gc3m108n3/eco-40-60' },
-  { name: 'Gemengde stof (Mix)', fabricClass: 'synthetic', tempOptions: [20, 30, 40], referenceKey: 'lg-gc3m108n3/mix' },
-  { name: 'Easy Care', fabricClass: 'synthetic', tempOptions: [20, 30, 40], note: 'Kreukarm' },
-  // No reference link: the manual only knows Intensief as an option on top of
-  // Katoen ("Katoen 40 ℃ + Intensief"). Open question in SPEC.md §11.
-  { name: 'Intensief / Outdoor', fabricClass: 'synthetic', tempOptions: [20, 30, 40] },
-  { name: 'Sport', fabricClass: 'synthetic', tempOptions: [20, 30, 40] },
-  // The manual calls this "Snelwas 30"; which name is on the dial is open (SPEC.md §11).
-  { name: 'Quick 30', fabricClass: 'synthetic', tempOptions: [20, 30], note: 'Kleine, licht vuile lading', referenceKey: 'lg-gc3m108n3/quick-30' },
-  { name: 'Baby Care', fabricClass: 'cotton', tempOptions: [40, 60], note: 'Hygiënewas op hogere temperatuur' },
-  { name: 'Fijne was / Zijde', fabricClass: 'delicate', tempOptions: [20, 30] },
+  { name: 'Katoen', fabricClass: 'cotton', tempOptions: [20, 30, 40, 60, 95], note: 'Handdoeken en beddengoed', referenceKey: 'lg-gc3m108n3/cotton' },
+  { name: 'Eco 40-60', fabricClass: 'cotton', tempOptions: [40, 60], note: 'Vast programma, lange duur', referenceKey: 'lg-gc3m108n3/eco-40-60' },
+  { name: 'Mix', fabricClass: 'synthetic', tempOptions: [20, 30, 40], referenceKey: 'lg-gc3m108n3/mix' },
+  { name: 'Synthetisch', fabricClass: 'synthetic', tempOptions: [20, 30, 40] },
+  { name: 'Extra verzorging', fabricClass: 'cotton', tempOptions: [40, 60], note: 'Babysymbool op de knop' },
+  { name: 'Sportkleding', fabricClass: 'synthetic', tempOptions: [20, 30, 40] },
+  { name: 'Delicaat', fabricClass: 'delicate', tempOptions: [20, 30] },
   { name: 'Wol', fabricClass: 'wool', tempOptions: [20, 30] },
+  { name: 'Snelwas 30', fabricClass: 'synthetic', tempOptions: [20, 30], note: 'Kleine, licht vuile lading', referenceKey: 'lg-gc3m108n3/snelwas-30' },
 ];
 
 // From rough to gentle (cotton first), then by name.

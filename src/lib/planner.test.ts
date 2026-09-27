@@ -137,11 +137,11 @@ test('cotton at 30 °C gets Katoen op 30 °C; Eco 40-60 is not a candidate', () 
 });
 
 test('a synthetic item makes the load synthetic', () => {
-  assert.equal(advice([item(), item({ fabricClass: 'synthetic' })]), 'Easy Care op 40 °C');
+  assert.equal(advice([item(), item({ fabricClass: 'synthetic' })]), 'Mix op 40 °C');
 });
 
-test('delicate at 40 °C gets Fijne was at its highest setting that is not above 40', () => {
-  assert.equal(advice([item({ fabricClass: 'delicate', maxTempC: 40 })]), 'Fijne was / Zijde op 30 °C');
+test('delicate at 40 °C gets Delicaat at its highest setting that is not above 40', () => {
+  assert.equal(advice([item({ fabricClass: 'delicate', maxTempC: 40 })]), 'Delicaat op 30 °C');
 });
 
 test('wool gets Wol', () => {
@@ -150,7 +150,7 @@ test('wool gets Wol', () => {
 
 test('a gentler program is allowed, a rougher one never', () => {
   const choices = rankPrograms(PROGRAMS, { fabricClass: 'delicate', tempC: 30, colorGroup: 'light' });
-  assert.deepEqual(choices.map((c) => c.program.name), ['Fijne was / Zijde', 'Wol']);
+  assert.deepEqual(choices.map((c) => c.program.name), ['Delicaat', 'Wol']);
 });
 
 test('recommended setting is the highest option at or below the load temperature', () => {

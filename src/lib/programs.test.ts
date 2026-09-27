@@ -7,20 +7,19 @@ import {
   sortPrograms,
 } from './programs.ts';
 
-test('start list has the ten programs from SPEC §4.3', () => {
+test('start list is the program dial of the machine, in dial order', () => {
   assert.deepEqual(
     LG_GC3M108N3_PROGRAMS.map((p) => p.name),
     [
       'Katoen',
       'Eco 40-60',
-      'Gemengde stof (Mix)',
-      'Easy Care',
-      'Intensief / Outdoor',
-      'Sport',
-      'Quick 30',
-      'Baby Care',
-      'Fijne was / Zijde',
+      'Mix',
+      'Synthetisch',
+      'Extra verzorging',
+      'Sportkleding',
+      'Delicaat',
       'Wol',
+      'Snelwas 30',
     ],
   );
 });
@@ -30,9 +29,9 @@ test('start list has no handwash program, so handwash loads get no machine progr
   assert.equal(LG_GC3M108N3_PROGRAMS.find((p) => p.name === 'Wol')?.fabricClass, 'wool');
 });
 
-test('start list has none of the programs this machine lacks', () => {
-  const missing = /donker|dekbed|allergie|stoom|turbo|download|handwas|trommel/i;
-  assert.deepEqual(LG_GC3M108N3_PROGRAMS.filter((p) => missing.test(p.name)), []);
+test('start list has no after-treatments and nothing the machine lacks', () => {
+  const notAWashProgram = /spoel|centrifug|trommel|intensief|outdoor|donker|dekbed|allergie|stoom|turbo|download|handwas/i;
+  assert.deepEqual(LG_GC3M108N3_PROGRAMS.filter((p) => notAWashProgram.test(p.name)), []);
 });
 
 test('start list temperatures are ascending and non-empty', () => {
@@ -45,12 +44,12 @@ test('start list temperatures are ascending and non-empty', () => {
 test('sorts from rough to gentle, then by name', () => {
   const sorted = sortPrograms([
     { name: 'Wol', fabricClass: 'wool' },
-    { name: 'Sport', fabricClass: 'synthetic' },
+    { name: 'Sportkleding', fabricClass: 'synthetic' },
     { name: 'Katoen', fabricClass: 'cotton' },
-    { name: 'Easy Care', fabricClass: 'synthetic' },
-    { name: 'Baby Care', fabricClass: 'cotton' },
+    { name: 'Mix', fabricClass: 'synthetic' },
+    { name: 'Extra verzorging', fabricClass: 'cotton' },
   ] as const);
-  assert.deepEqual(sorted.map((p) => p.name), ['Baby Care', 'Katoen', 'Easy Care', 'Sport', 'Wol']);
+  assert.deepEqual(sorted.map((p) => p.name), ['Extra verzorging', 'Katoen', 'Mix', 'Sportkleding', 'Wol']);
 });
 
 test('a program needs a name and at least one temperature', () => {

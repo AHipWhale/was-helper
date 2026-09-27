@@ -14,7 +14,7 @@
 export type ProgramReferenceKey =
   | 'lg-gc3m108n3/cotton'
   | 'lg-gc3m108n3/mix'
-  | 'lg-gc3m108n3/quick-30'
+  | 'lg-gc3m108n3/snelwas-30'
   | 'lg-gc3m108n3/eco-40-60';
 
 export interface ProgramReferenceRow {
@@ -92,7 +92,7 @@ export const LG_GC3M108N3_REFERENCE: readonly ProgramReferenceRow[] = [
     residualMoisturePercent: 61.9,
   },
   {
-    referenceKey: 'lg-gc3m108n3/quick-30',
+    referenceKey: 'lg-gc3m108n3/snelwas-30',
     manualLabel: 'Snelwas 30',
     settingTempC: null,
     option: null,
@@ -106,8 +106,8 @@ export const LG_GC3M108N3_REFERENCE: readonly ProgramReferenceRow[] = [
     residualMoisturePercent: 80.5,
   },
   {
-    // Intensief is an option on top of Katoen according to the manual, not a
-    // program of its own. See SPEC.md §11.
+    // Intensief is an option on top of Katoen, not a program of its own:
+    // stated by the manual and confirmed on the machine's dial.
     referenceKey: 'lg-gc3m108n3/cotton',
     manualLabel: 'Katoen 40 ℃ + Intensief',
     settingTempC: 40,
