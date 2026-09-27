@@ -91,8 +91,6 @@ export function ApiKeySection() {
         </button>
       </form>
 
-      {model && <ModelChoice model={model} onSaved={(text) => setMessage({ tone: 'ok', text })} />}
-
       {hasKey && (
         <div className="grid grid-cols-2 gap-2">
           <button
@@ -123,6 +121,8 @@ export function ApiKeySection() {
           {message.text}
         </p>
       )}
+
+      {model && <ModelChoice model={model} onSaved={(text) => setMessage({ tone: 'ok', text })} />}
     </section>
   );
 }
