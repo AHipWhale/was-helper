@@ -486,3 +486,63 @@ Let op: een programmalijst die al in de database stond vóór deze wijziging, he
 nog geen `referenceKey`. De startlijst heeft ze wel, dus "Terugzetten naar
 startlijst" geeft de koppelingen. Bestaande programma's alsnog koppelen zou op naam
 moeten, en dat is precies wat hier vermeden wordt. Daarom is dat niet stil gedaan.
+
+### 2026-09-27 — De startlijst komt van de knop van de machine, niet uit webshops
+
+De eigenaar heeft de standen op de programmaknop van de LG GC3M108N3 zelf
+afgelezen. De vorige startlijst klopte niet: die kwam uit specificatietabellen van
+webshops, niet van de machine. Dit item vervangt de namen uit "Model is LG
+GC3M108N3, lijst uit drie bronnen" hierboven.
+
+Op de knop staat, in deze volgorde: Katoen · Eco 40-60 · Mix · Synthetisch · Extra
+verzorging · Sportkleding · Delicaat · Wol · Snelwas 30 · Spoelen + Centrifugeren.
+
+| Oud (webshop) | Nieuw (knop) |
+|---|---|
+| Gemengde stof (Mix) | Mix |
+| Easy Care | Synthetisch |
+| Baby Care | Extra verzorging (babysymbool op de knop) |
+| Sport | Sportkleding |
+| Fijne was / Zijde | Delicaat |
+| Quick 30 | Snelwas 30 |
+| Intensief / Outdoor | vervallen, staat niet op de knop |
+
+**Zet de oude namen niet terug.** Ze staan op webshops en in specificatietabellen, en
+zien er daardoor gezaghebbend uit. Maar wat telt is wat er op de knop staat, en dat
+is nu vastgesteld door iemand die voor de machine stond. Een test legt de namen en
+de volgorde vast.
+
+`startListWithIds` bewaart de knopvolgorde in de database. Het instellingenscherm
+sorteert nog steeds op stofklasse en naam (zie "Programmalijst gesorteerd van ruw
+naar zacht"). De sleutel `lg-gc3m108n3/quick-30` heet nu `lg-gc3m108n3/snelwas-30`,
+zodat hij bij de echte naam past.
+
+**Spoelen + Centrifugeren staat op de knop maar niet in de lijst.** Het is een
+nabehandeling, net als Trommelreiniging, en geen wasprogramma. De planner mag het
+nooit als kandidaat voorstellen, want het wast niet. Het staat daarom bewust niet
+in de startlijst, ook niet "voor de volledigheid". Een test bewaakt dat.
+
+**Wat vastligt en wat niet.** De namen komen van de knop. De temperatuurbereiken zijn
+nog een aanname, behalve waar de referentiedata ze bevestigt (Katoen 20, 40 en 60).
+De melding "Controleer deze lijst tegen de knop op je wasmachine" blijft daarom
+staan, en de vraag blijft open in SPEC §11.
+
+Gevolg voor de volgorde bij gelijkwaardige programma's (zie "Volgorde bij
+gelijkwaardige programma's"): een synthetische lading krijgt nu "Mix", alfabetisch
+vóór Sportkleding en Synthetisch. Katoen blijft winnen van Eco 40-60 en Extra
+verzorging, want het heeft meer temperatuuropties.
+
+### 2026-09-27 — Intensief is een optie bovenop Katoen
+
+Beantwoordt de open vraag uit SPEC §11. De handleiding noemde Intensief alleen als
+"Katoen 40 ℃ + Intensief", en de knop bevestigt het: er is geen aparte stand
+Intensief of Outdoor. Intensief is een optie die je bij Katoen aanzet, geen
+zelfstandig programma.
+
+Daarom is "Intensief / Outdoor" uit de startlijst verdwenen. De vraag of het
+`synthetic` of `cotton` moest zijn, vervalt daarmee. De referentierij "Katoen 40 ℃ +
+Intensief" hoort bij Katoen (`option: 'intensive'`) en blijft zo staan.
+
+Opties zoals Intensief zitten niet in het datamodel van `WashProgram`. De planner
+adviseert een programma en een temperatuur, geen opties. Moet dat ooit wel, dan is
+het een nieuwe beslissing.

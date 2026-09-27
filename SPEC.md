@@ -136,36 +136,49 @@ temperatuuropties aanpassen.
 #### Startlijst — LG GC3M108N3
 
 De machine is een LG GC3M108N3: voorlader, 8 kg, 1400 toeren, Inverter Direct Drive,
-met ThinQ maar zonder stoom. De programma's hieronder komen uit LG's eigen
-specificatietabel en uit de programmalijst in de handleiding.
+met ThinQ maar zonder stoom.
+
+**De namen en de volgorde komen van de programmaknop van de machine zelf**, afgelezen
+door de eigenaar. Een eerdere versie van deze lijst kwam uit specificatietabellen van
+webshops en klopte niet met de knop ("Easy Care", "Baby Care", "Quick 30",
+"Intensief / Outdoor"). Zet die namen niet terug; zie DECISIONS.md.
+
+Op de knop staat, in deze volgorde: Katoen · Eco 40-60 · Mix · Synthetisch · Extra
+verzorging · Sportkleding · Delicaat · Wol · Snelwas 30 · Spoelen + Centrifugeren.
 
 Wat deze machine **niet** heeft: Donkere was, Dekbed, Anti-Allergie, Stoom,
-TurboWash, Download-programma. Bouw daar dus niets op.
+TurboWash, Download-programma, en geen aparte stand Intensief (dat is een optie
+bovenop Katoen, zie §4.6). Bouw daar dus niets op.
 
 | Programma | fabricClass | tempOptions | Opmerking |
 |---|---|---|---|
-| Katoen | cotton | 20, 30, 40, 60, 95 | het werkprogramma voor handdoeken en beddengoed |
-| Eco 40-60 | cotton | 40, 60 | vast programma, lange duur, laagste verbruik |
-| Gemengde stof (Mix) | synthetic | 20, 30, 40 | |
-| Easy Care | synthetic | 20, 30, 40 | kreukarm |
-| Intensief / Outdoor | synthetic | 20, 30, 40 | klasse te controleren, zie §11 |
-| Sport | synthetic | 20, 30, 40 | |
-| Quick 30 | synthetic | 20, 30 | kleine, licht vuile lading |
-| Baby Care | cotton | 40, 60 | hygiënewas op hogere temperatuur |
-| Fijne was / Zijde | delicate | 20, 30 | |
+| Katoen | cotton | 20, 30, 40, 60, 95 | handdoeken en beddengoed |
+| Eco 40-60 | cotton | 40, 60 | vast programma, lange duur |
+| Mix | synthetic | 20, 30, 40 | |
+| Synthetisch | synthetic | 20, 30, 40 | |
+| Extra verzorging | cotton | 40, 60 | babysymbool op de knop |
+| Sportkleding | synthetic | 20, 30, 40 | |
+| Delicaat | delicate | 20, 30 | |
 | Wol | wool | 20, 30 | |
+| Snelwas 30 | synthetic | 20, 30 | kleine, licht vuile lading |
+
+De namen staan vast. De temperatuurbereiken zijn nog een aanname, behalve waar de
+referentiedata uit de handleiding ze bevestigt (§4.6, zie §11).
 
 Toon bij eerste gebruik alsnog: *"Controleer deze lijst tegen de knop op je
-wasmachine en pas hem aan waar nodig."* De namen op de knop kunnen per bouwjaar en
-per taalinstelling afwijken, en de temperatuurbereiken komen niet allemaal letterlijk
-uit de handleiding.
+wasmachine en pas hem aan waar nodig."* De temperatuurbereiken komen niet allemaal
+uit de handleiding, en de namen op de knop kunnen per bouwjaar en per
+taalinstelling afwijken.
 
 **Let op: er is geen Handwas-programma.** De machine heeft alleen Wol. Dat betekent
 dat een lading met `fabricClass: 'handwash'` geen enkele kandidaat oplevert in §6.4,
 waardoor de planner correct doorverwijst naar handwas in de wasbak. Dat is gewenst
 gedrag, geen bug — repareer het niet door Wol als handwas-programma te registreren.
 
-Trommelreiniging is geen wasprogramma en hoort niet in de lijst.
+**Spoelen + Centrifugeren en Trommelreiniging zijn geen wasprogramma's** maar
+nabehandelingen. Ze staan niet in de startlijst, en de planner mag ze nooit als
+kandidaat voorstellen: ze wassen niet. Spoelen + Centrifugeren staat wel op de knop,
+maar hoort daarom niet in de lijst. Zet ze er ook niet in "voor de volledigheid".
 
 ### 4.4 `WashLoad`
 
@@ -247,8 +260,8 @@ programma. De koppeling loopt via `WashProgram.referenceKey`, gezet op de startl
 |---|---|---|
 | Katoen | `lg-gc3m108n3/cotton` | Katoen 20 ℃, Katoen 60 ℃, Katoen 40 ℃ + Intensief |
 | Eco 40-60 | `lg-gc3m108n3/eco-40-60` | Eco 40-60 (vol), (helft), (kwart) |
-| Gemengde stof (Mix) | `lg-gc3m108n3/mix` | Mix |
-| Quick 30 | `lg-gc3m108n3/quick-30` | Snelwas 30 |
+| Mix | `lg-gc3m108n3/mix` | Mix |
+| Snelwas 30 | `lg-gc3m108n3/snelwas-30` | Snelwas 30 |
 
 De overige programma's hebben geen rij in de tabel en geen `referenceKey`. De
 koppeling gaat nooit op naam, want de gebruiker kan programma's hernoemen. Het
@@ -627,29 +640,14 @@ code hoeft daarvoor niet te veranderen, alleen `base` en het manifest.
 
 ## 11. Openstaande vragen
 
-- **Klasse van Intensief / Outdoor.** Dit programma combineert twee dingen die
-  normaal niet samengaan: intensief wassen van zwaar vuil katoen en het voorzichtig
-  behandelen van technische outdoorstoffen. Het staat nu op `synthetic`, wat de
-  veilige aanname is. Als de handleiding er iets anders over zegt, of als het in de
-  praktijk vooral als intensief katoenprogramma blijkt te werken, dan naar `cotton`.
-  Eerst kijken wat de handleiding zegt voordat je dit wijzigt.
-
-  **Bevinding uit de handleiding (§4.6):** de programmatabel noemt Intensief niet als
-  zelfstandig programma, maar als "Katoen 40 ℃ + Intensief". Dat wijst op een optie
-  bovenop Katoen, niet op het synthetische programma dat nu in de startlijst staat.
-  De startlijst is nog niet aangepast en "Intensief / Outdoor" heeft geen
-  `referenceKey`. **Vraag aan de eigenaar:** is Intensief op de machine een eigen
-  stand van de programmaknop, of een los knopje dat je bij Katoen (en misschien
-  andere programma's) aanzet? Staat er daarnaast een aparte stand "Outdoor"? Pas
-  daarna de startlijst aan.
-- **Naam van Quick 30.** De handleiding noemt het programma "Snelwas 30", de
-  startlijst "Quick 30". De koppeling via `referenceKey` werkt los van de naam. De
-  eigenaar bepaalt welke naam op de knop staat, en past de naam in de app of in de
-  startlijst daarop aan.
-- **Temperatuurbereiken per programma.** De bereiken in §4.3 zijn een redelijke
-  aanname op basis van LG's specificatietabel, niet letterlijk uit de programmatabel
-  van de handleiding overgenomen. Ze zijn in de app aanpasbaar en worden bij eerste
-  gebruik door de gebruiker gecontroleerd, dus dit blokkeert niets.
+- **Temperatuurbereiken per programma.** De namen in §4.3 komen van de knop, maar
+  de temperatuurbereiken zijn nog een aanname. Bevestigd door de referentiedata
+  (§4.6) is alleen dat Katoen op 20, 40 en 60 °C ingesteld kan worden. Eco 40-60
+  staat op 40 of 60 volgens de eigenaar en de beschrijving in de handleiding. Katoen
+  op 30 en 95 °C, en de bereiken van alle andere programma's, zijn niet bevestigd.
+  Ze zijn in de app aanpasbaar, en de melding "Controleer deze lijst tegen de knop
+  op je wasmachine" blijft staan tot de gebruiker ze gecontroleerd heeft. Dit
+  blokkeert dus niets.
 - **Vulgewicht.** De machine doet 8 kg. De app houdt geen gewicht per item bij en kan
   dus niet waarschuwen dat een lading te groot is. Dat zou kunnen door een schatting
   per categorie op te nemen (een handdoek weegt meer dan een T-shirt), maar dat is
