@@ -112,9 +112,10 @@ interface WashProgram {
   fabricClass: FabricClass;  // welke klasse dit programma bedient
   tempOptions: number[];     // instelbare temperaturen, bijv. [20, 30, 40, 60]
   maxSpinRpm?: number;
-  durationMin?: number;
+  durationMin?: number;      // eigen waarneming, bijv. van het display; zie §4.6
   preferredColorGroups?: ColorGroup[];  // zie hieronder
   note?: string;
+  referenceKey?: ProgramReferenceKey;   // koppeling naar de handleiding, zie §4.6
 }
 ```
 
@@ -231,6 +232,70 @@ wanneer het voor het laatst verschoond is.
 Sets (dekbedovertrek, hoeslaken, slopen) worden niet als entiteit gemodelleerd. De
 gebruiker voert ze als losse items in, of als één item "Beddengoed blauw" als hij ze
 toch altijd samen wast. Dat is een invoerkeuze, geen datamodel.
+
+### 4.6 Referentiedata uit de handleiding
+
+De programmatabel uit de handleiding van de LG GC3M108N3 (onder "algemene
+programma's") staat als vaste referentiedata in `src/lib/programReference.ts`.
+Er zijn nog geen features op gebouwd; het gaat nu alleen om het correct vastleggen.
+
+**Losstaand van `WashProgram`.** `WashProgram` is door de gebruiker te bewerken; deze
+metingen komen uit de handleiding en staan vast. Ze zijn daarom geen velden op het
+programma. De koppeling loopt via `WashProgram.referenceKey`, gezet op de startlijst:
+
+| Programma in de startlijst | referenceKey | Rijen in de handleiding |
+|---|---|---|
+| Katoen | `lg-gc3m108n3/cotton` | Katoen 20 ℃, Katoen 60 ℃, Katoen 40 ℃ + Intensief |
+| Eco 40-60 | `lg-gc3m108n3/eco-40-60` | Eco 40-60 (vol), (helft), (kwart) |
+| Gemengde stof (Mix) | `lg-gc3m108n3/mix` | Mix |
+| Quick 30 | `lg-gc3m108n3/quick-30` | Snelwas 30 |
+
+De overige programma's hebben geen rij in de tabel en geen `referenceKey`. De
+koppeling gaat nooit op naam, want de gebruiker kan programma's hernoemen. Het
+programmaformulier toont het veld niet en bewaart het bij opslaan, zodat de
+koppeling een rename overleeft. Een zelf toegevoegd programma heeft geen koppeling.
+
+**Eén rij per meting**, met de kolommen letterlijk uit de handleiding:
+
+| Veld | Kolom | Betekenis volgens de handleiding |
+|---|---|---|
+| `loadKg` | kg | geladen wasgoed |
+| `duration`, `durationMinutes` | u:mm | programmaduur, als notatie en als minuten |
+| `energyKWh` | kWh | energieverbruik |
+| `waterLiters` | Liters | waterverbruik |
+| `reachedTempC` | ℃ | maximumtemperatuur in het behandelde wasgoed |
+| `maxSpinRpm` | rpm | selecteerbare maximale centrifugeersnelheid |
+| `residualMoisturePercent` | % | vocht over aan het einde van de centrifugefase |
+
+Daarnaast `settingTempC` (de ingestelde temperatuur, alleen als de handleiding die
+noemt: Katoen 20, 60 en 40; anders `null`) en `option` (`'intensive'` bij "Katoen
+40 ℃ + Intensief").
+
+**De ℃-kolom is geen instelling.** Het is de temperatuur die het wasgoed feitelijk
+bereikt. Eco 40-60 wordt ingesteld als 40 of 60 en bereikt 45 °C, Katoen 60
+bereikt 53 °C. Deze waarde komt nooit in `tempOptions`, en de planner rekent er
+niet mee. Daarom heet het veld `reachedTempC` en niet `tempC`.
+
+**Letterlijk, zonder interpolatie.** Waarden zijn overgenomen zoals gedrukt, ook de
+1360 rpm bij Eco 40-60 (helft) en (kwart) tegenover 1350 elders. Als dat een fout in
+de handleiding is, staat dat als opmerking in de code en niet als stille correctie.
+Een combinatie die niet in de tabel staat, zoals Katoen op 40 °C zonder Intensief,
+is onbekend en wordt niet uit 20 en 60 berekend.
+
+**Handleiding versus eigen waarneming.** `WashProgram.durationMin` blijft bestaan
+voor programma's die niet in de tabel staan, waar de eigenaar de duur van het
+display afleest. Referentiedata komt uit de handleiding, `durationMin` is een eigen
+waarneming. Die twee worden niet gemengd.
+
+**Eco 40-60** reinigt volgens de handleiding normaal vuil katoen wasgoed dat volgens
+de verklaring wasbaar is bij 40 °C of 60 °C, in dezelfde cyclus, en maakt de
+naleving van EU-verordening 2019/2023 (ecodesign) meetbaar. Het is gemeten bij
+volle, halve en kwart belading.
+
+**Belading per programma.** Mix staat op 4 kg en Snelwas 30 op 2 kg, niet de volle
+8 kg van de machine. De eigenaar leest dat als de maximale belading van die
+programma's. Bij Eco 40-60 zijn 4 en 2 kg meetpunten bij een halve en kwart lading,
+geen maximum. Er is nog niets op gebouwd; zie §11 over vulgewicht.
 
 ---
 
@@ -568,6 +633,19 @@ code hoeft daarvoor niet te veranderen, alleen `base` en het manifest.
   veilige aanname is. Als de handleiding er iets anders over zegt, of als het in de
   praktijk vooral als intensief katoenprogramma blijkt te werken, dan naar `cotton`.
   Eerst kijken wat de handleiding zegt voordat je dit wijzigt.
+
+  **Bevinding uit de handleiding (§4.6):** de programmatabel noemt Intensief niet als
+  zelfstandig programma, maar als "Katoen 40 ℃ + Intensief". Dat wijst op een optie
+  bovenop Katoen, niet op het synthetische programma dat nu in de startlijst staat.
+  De startlijst is nog niet aangepast en "Intensief / Outdoor" heeft geen
+  `referenceKey`. **Vraag aan de eigenaar:** is Intensief op de machine een eigen
+  stand van de programmaknop, of een los knopje dat je bij Katoen (en misschien
+  andere programma's) aanzet? Staat er daarnaast een aparte stand "Outdoor"? Pas
+  daarna de startlijst aan.
+- **Naam van Quick 30.** De handleiding noemt het programma "Snelwas 30", de
+  startlijst "Quick 30". De koppeling via `referenceKey` werkt los van de naam. De
+  eigenaar bepaalt welke naam op de knop staat, en past de naam in de app of in de
+  startlijst daarop aan.
 - **Temperatuurbereiken per programma.** De bereiken in §4.3 zijn een redelijke
   aanname op basis van LG's specificatietabel, niet letterlijk uit de programmatabel
   van de handleiding overgenomen. Ze zijn in de app aanpasbaar en worden bij eerste
@@ -576,3 +654,8 @@ code hoeft daarvoor niet te veranderen, alleen `base` en het manifest.
   dus niet waarschuwen dat een lading te groot is. Dat zou kunnen door een schatting
   per categorie op te nemen (een handdoek weegt meer dan een T-shirt), maar dat is
   bewust buiten scope gehouden tot de rest werkt.
+
+  De referentiedata (§4.6) scherpt dit aan: niet elk programma gaat tot 8 kg. Mix
+  staat in de handleiding op 4 kg en Snelwas 30 op 2 kg. Een waarschuwing voor
+  ladinggrootte zou dus per programma moeten kijken, niet alleen naar de machine.
+  Vastgelegd, nog niets op gebouwd.

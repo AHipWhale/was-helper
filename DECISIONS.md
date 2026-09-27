@@ -435,3 +435,54 @@ het als apart scherm.
 De losse knop "Gewassen" per item in de wasmand (zie "Handmatig afvinken in de
 wasmand tot fase 5") blijft, maar minder prominent. Hij is voor wat buiten de
 planner om gewassen wordt. De hoofdroute is nu een lading afvinken.
+
+### 2026-09-27 — Programmatabel uit de handleiding als losse referentiedata
+
+De eigenaar heeft de programmatabel uit de handleiding van de LG GC3M108N3
+overgenomen. Die staat in `src/lib/programReference.ts` als vaste data, één rij per
+meting, en niet als velden op `WashProgram`. Er is nog geen feature op gebouwd.
+
+**Waarom los.** `WashProgram` is van de gebruiker: hij hernoemt, verwijdert,
+voegt toe en kan de hele lijst terugzetten. De handleiding staat vast. Zouden de
+metingen velden op het programma zijn, dan kon een bewerking ze overschrijven, en
+na "Terugzetten naar startlijst" zou onduidelijk zijn wat uit de handleiding kwam
+en wat de gebruiker zelf had ingevuld. Los houden maakt dat onderscheid
+structureel. Om dezelfde reden blijft `durationMin` op `WashProgram` staan, als
+eigen waarneming van het display, naast de duur uit de handleiding.
+
+**Waarom koppelen via `referenceKey` en niet op naam.** De gebruiker kan
+programma's hernoemen, en de namen verschillen nu al: de handleiding zegt
+"Snelwas 30", de startlijst "Quick 30". Het veld staat op de startlijst en het
+programmaformulier bewaart het bij opslaan (`updateProgram`). Dat laatste was
+nodig, want de oude `updateProgram` schreef alleen de formuliervelden weg en zou de
+koppeling bij de eerste bewerking gewist hebben. Een test controleert dat elke
+`referenceKey` in de startlijst naar een bestaande rij wijst, zodat een tikfout de
+koppeling niet stil kan breken.
+
+**Waarom de ℃-kolom nooit een instelling mag worden.** De handleiding definieert
+die kolom als "maximumtemperatuur in het behandelde wasgoed": wat het wasgoed
+feitelijk bereikt, niet wat je op de knop zet. Eco 40-60 bereikt 45 °C maar wordt
+ingesteld op 40 of 60; Katoen 60 bereikt 53 °C. Belandt zo'n waarde in `tempOptions`,
+dan biedt de app instellingen aan die de machine niet heeft. Vergelijkt de planner
+hem met een labelmaximum, dan klopt de grondregel "het label is een maximum" niet
+meer: 53 lijkt onder een label van 60 te blijven terwijl het programma op 60 staat.
+Daarom heet het veld `reachedTempC`, met commentaar erbij, en nooit `tempC`. De
+planner importeert de referentiedata niet.
+
+**Letterlijk en zonder interpolatie.** De 1360 rpm bij twee Eco-rijen, tegenover
+1350 elders, is overgenomen zoals gedrukt, met een opmerking in de code. Een
+waarde "verbeteren" zou een meting vervalsen. Katoen op 40 °C zonder Intensief
+staat niet in de tabel en wordt niet uit 20 en 60 afgeleid: het verband tussen
+temperatuur, duur en verbruik is niet lineair, en een verzonnen getal met de
+uitstraling van een handleidingwaarde is erger dan geen getal.
+
+**Twee bevindingen, nog niet verwerkt in de startlijst:** Intensief staat in de
+handleiding als optie bovenop Katoen ("Katoen 40 ℃ + Intensief") en niet als eigen
+programma, en Mix en Snelwas 30 hebben een kleinere belading dan 8 kg. Beide staan
+in SPEC §11, met de vraag aan de eigenaar om Intensief op de machine te
+controleren.
+
+Let op: een programmalijst die al in de database stond vóór deze wijziging, heeft
+nog geen `referenceKey`. De startlijst heeft ze wel, dus "Terugzetten naar
+startlijst" geeft de koppelingen. Bestaande programma's alsnog koppelen zou op naam
+moeten, en dat is precies wat hier vermeden wordt. Daarom is dat niet stil gedaan.
