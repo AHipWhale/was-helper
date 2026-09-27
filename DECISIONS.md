@@ -310,3 +310,27 @@ een echt handwasprogramma hebben, en het formulier mag dat niet onmogelijk maken
 De hint onder het veld zegt dat Handwas alleen gekozen moet worden als de knop op
 de machine echt zo heet. Een unit test bewaakt dat de startlijst voor deze machine
 geen handwasprogramma bevat (zie het item over de LG GC3M108N3 hierboven).
+
+### 2026-09-27 — Programmalijst terugzetten naar de startlijst
+
+Op verzoek van de eigenaar heeft Instellingen een knop "Terugzetten naar
+startlijst". Die maakt het "eenmalig laden" uit het item van 2026-09-26 niet
+ongedaan. Automatisch terugkomen gebeurt nog steeds niet, maar de gebruiker kan
+er nu zelf bewust om vragen.
+
+Keuzes daarbij:
+
+- **Hele lijst vervangen, niet samenvoegen.** Terugzetten wist alle programma's en
+  zet de startlijst terug, dus ook eigen toegevoegde programma's verdwijnen.
+  Samenvoegen zou de vraag oproepen welke versie wint bij een aangepast programma,
+  en "terug naar het begin" is wat de knop belooft.
+- **Bevestiging verplicht** (harde regel 6), met een tekst die zegt wat er
+  verloren gaat.
+- **De controle wordt gewist.** Na terugzetten staat de lijst weer op de
+  onbewerkte waarden uit SPEC §4.3. Die moet opnieuw tegen de knop van de machine
+  gecontroleerd worden, dus de melding "Controleer deze lijst" komt terug.
+- **Nieuwe id's.** De teruggezette programma's krijgen nieuwe id's. Voor fase 4
+  maakt dat niet uit. Voor fase 5 wel: een `WashLoad` verwijst naar een
+  `programId`, en na terugzetten (of na het verwijderen van één programma) kan die
+  verwijzing leeg zijn. De planner moet een lading met een onbekend programma dus
+  netjes afhandelen, niet ervan uitgaan dat het id altijd bestaat.
