@@ -44,9 +44,19 @@ export async function createProgram(fields: ProgramFields): Promise<string> {
   return id;
 }
 
-// Keys present in `fields` with value undefined clear that field.
+// Keys present in `fields` with value undefined clear that field. The
+// referenceKey is not part of the form and is always kept, so the link to the
+// manual's reference data survives a rename.
 export async function updateProgram(id: string, fields: ProgramFields): Promise<void> {
-  await db.programs.put({ ...fields, tempOptions: normalizeTemps(fields.tempOptions), id });
+  await db.transaction('rw', db.programs, async () => {
+    const existing = await db.programs.get(id);
+    await db.programs.put({
+      ...fields,
+      tempOptions: normalizeTemps(fields.tempOptions),
+      referenceKey: existing?.referenceKey,
+      id,
+    });
+  });
 }
 
 export function deleteProgram(id: string): Promise<void> {

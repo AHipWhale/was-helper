@@ -1,5 +1,7 @@
 // Data model, see SPEC.md §4.
 
+import type { ProgramReferenceKey } from './lib/programReference.ts';
+
 export const COLOR_GROUPS = ['white', 'light', 'dark', 'red'] as const;
 export type ColorGroup = (typeof COLOR_GROUPS)[number];
 
@@ -63,9 +65,15 @@ export interface WashProgram {
   fabricClass: FabricClass;
   tempOptions: number[];
   maxSpinRpm?: number;
+  // The owner's own observation, e.g. read from the machine display. Measured
+  // values from the manual live in the reference data instead (SPEC.md §4.6).
   durationMin?: number;
   preferredColorGroups?: ColorGroup[]; // preference hint, not a filter
   note?: string;
+  // Link to the manual's reference data (src/lib/programReference.ts). Set on
+  // the start list, never derived from the name, so it survives a rename. Not
+  // editable by the user.
+  referenceKey?: ProgramReferenceKey;
 }
 
 export interface WashLoad {

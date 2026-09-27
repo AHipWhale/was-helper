@@ -9,13 +9,16 @@ export type ProgramFields = Omit<WashProgram, 'id'>;
 // against the machine and edits it. This machine has no handwash program on
 // purpose: handwash loads must not get a machine program (SPEC.md §4.3).
 export const LG_GC3M108N3_PROGRAMS: readonly ProgramFields[] = [
-  { name: 'Katoen', fabricClass: 'cotton', tempOptions: [20, 30, 40, 60, 95], note: 'Het werkprogramma voor handdoeken en beddengoed' },
-  { name: 'Eco 40-60', fabricClass: 'cotton', tempOptions: [40, 60], note: 'Vast programma, lange duur, laagste verbruik' },
-  { name: 'Gemengde stof (Mix)', fabricClass: 'synthetic', tempOptions: [20, 30, 40] },
+  { name: 'Katoen', fabricClass: 'cotton', tempOptions: [20, 30, 40, 60, 95], note: 'Het werkprogramma voor handdoeken en beddengoed', referenceKey: 'lg-gc3m108n3/cotton' },
+  { name: 'Eco 40-60', fabricClass: 'cotton', tempOptions: [40, 60], note: 'Vast programma, lange duur, laagste verbruik', referenceKey: 'lg-gc3m108n3/eco-40-60' },
+  { name: 'Gemengde stof (Mix)', fabricClass: 'synthetic', tempOptions: [20, 30, 40], referenceKey: 'lg-gc3m108n3/mix' },
   { name: 'Easy Care', fabricClass: 'synthetic', tempOptions: [20, 30, 40], note: 'Kreukarm' },
+  // No reference link: the manual only knows Intensief as an option on top of
+  // Katoen ("Katoen 40 ℃ + Intensief"). Open question in SPEC.md §11.
   { name: 'Intensief / Outdoor', fabricClass: 'synthetic', tempOptions: [20, 30, 40] },
   { name: 'Sport', fabricClass: 'synthetic', tempOptions: [20, 30, 40] },
-  { name: 'Quick 30', fabricClass: 'synthetic', tempOptions: [20, 30], note: 'Kleine, licht vuile lading' },
+  // The manual calls this "Snelwas 30"; which name is on the dial is open (SPEC.md §11).
+  { name: 'Quick 30', fabricClass: 'synthetic', tempOptions: [20, 30], note: 'Kleine, licht vuile lading', referenceKey: 'lg-gc3m108n3/quick-30' },
   { name: 'Baby Care', fabricClass: 'cotton', tempOptions: [40, 60], note: 'Hygiënewas op hogere temperatuur' },
   { name: 'Fijne was / Zijde', fabricClass: 'delicate', tempOptions: [20, 30] },
   { name: 'Wol', fabricClass: 'wool', tempOptions: [20, 30] },
