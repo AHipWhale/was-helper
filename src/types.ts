@@ -72,11 +72,16 @@ export interface WashLoad {
   id: string;
   itemIds: string[];
   colorGroup: ColorGroup;
-  tempC: number;
-  programId: string;
+  // Items that may not go in the machine: washed by hand in the sink.
+  handwash: boolean;
   status: 'planned' | 'done';
   createdAt: number;
   completedAt?: number;
+  // While planned, temperature and program are computed live from the current
+  // items and programs (src/lib/planner.ts). They are recorded when the load is
+  // marked done. programId is absent for loads washed by hand.
+  tempC?: number;
+  programId?: string;
 }
 
 // Key-value store for app settings such as the Gemini API key.
