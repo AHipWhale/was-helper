@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import { createBackup, importBackup, lastExportAt, recordExport, saveFile, type ImportMode } from '../backup';
+import { clearAllClothesAndLoads } from '../loads';
 import { useLiveQuery } from '../hooks/useLiveQuery';
 import { formatDate, nl } from '../i18n/nl';
 import { parseBackup, type BackupError, type ParsedBackup } from '../lib/backup';
@@ -28,6 +29,7 @@ export function BackupSection() {
   const [exporting, setExporting] = useState(false);
   const [pending, setPending] = useState<ParsedBackup>();
   const [confirmMode, setConfirmMode] = useState<ImportMode>();
+  const [confirmClear, setConfirmClear] = useState(false);
   const [message, setMessage] = useState<Message>();
 
   async function exportNow() {
@@ -87,6 +89,19 @@ export function BackupSection() {
     }
   }
 
+  // Items and loads only; programs and settings stay (DECISIONS.md).
+  async function clearAll() {
+    setConfirmClear(false);
+    setPending(undefined);
+    try {
+      await clearAllClothesAndLoads();
+      setMessage({ tone: 'ok', text: nl.backup.cleared });
+    } catch (error) {
+      console.error(error);
+      setMessage({ tone: 'error', text: nl.backup.clearFailed });
+    }
+  }
+
   const buttonClass = 'flex min-h-12 items-center justify-center rounded-xl font-semibold';
 
   return (
@@ -115,6 +130,17 @@ export function BackupSection() {
         {nl.backup.import}
         <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void chooseFile(e)} />
       </label>
+
+      <div className="mt-4 flex flex-col gap-1">
+        <button
+          type="button"
+          onClick={() => setConfirmClear(true)}
+          className="min-h-12 rounded-xl border border-red-200 bg-white font-semibold text-red-700 active:bg-red-50"
+        >
+          {nl.backup.clearAll}
+        </button>
+        <p className="text-sm text-slate-500">{nl.backup.clearAllHint}</p>
+      </div>
 
       {message && (
         <div
@@ -162,6 +188,16 @@ export function BackupSection() {
             {nl.cancel}
           </button>
         </div>
+      )}
+
+      {confirmClear && (
+        <ConfirmDialog
+          title={nl.backup.clearAllConfirm}
+          body={nl.backup.clearAllConfirmBody}
+          confirmLabel={nl.backup.clearAllButton}
+          onConfirm={() => void clearAll()}
+          onCancel={() => setConfirmClear(false)}
+        />
       )}
 
       {confirmMode && (

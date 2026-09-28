@@ -146,6 +146,15 @@ export const nl = {
     reminderNever: 'Je hebt nog geen back-up gemaakt.',
     reminderOld: (days: number) => `Je laatste back-up is ${days} dagen oud.`,
     reminderAction: 'Nu maken',
+    clearAll: 'Alle kleding en wasbeurten verwijderen',
+    clearAllHint:
+      'Voor opnieuw beginnen met een lege kast. De programmalijst en je API-key blijven staan. Maak eerst een back-up met de knop hierboven als je iets wilt kunnen terughalen.',
+    clearAllConfirm: 'Alle kleding en wasbeurten verwijderen?',
+    clearAllConfirmBody:
+      'Alle kledingstukken en huishoudtextiel met hun foto\'s verdwijnen, net als de wasmand, de geplande ladingen en de hele washistorie. De programmalijst van je wasmachine, je API-key en je andere instellingen blijven staan. Dit kan niet ongedaan worden gemaakt. Wil je iets kunnen terughalen, maak dan eerst een back-up met "Back-up maken".',
+    clearAllButton: 'Alles verwijderen',
+    cleared: 'Alle kleding en wasbeurten zijn verwijderd. De programmalijst en je API-key zijn bewaard.',
+    clearFailed: 'Verwijderen is mislukt. Er is niets gewijzigd.',
   },
 
   ai: {

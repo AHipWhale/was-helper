@@ -775,3 +775,33 @@ programma wordt "Programma inmiddels verwijderd", met de vastgelegde temperatuur
 erbij. Een lading zonder programma is met de hand gewassen. De naam alsnog per
 lading opslaan kan, maar dat is een wijziging van het datamodel en de export. Dat
 is niet gedaan zolang de huidige naam volstaat.
+
+### 2026-09-28 — "Alle kleding en wasbeurten verwijderen" raakt alleen items en ladingen
+
+Instellingen heeft onder Back-up een knop om alle kleding en wasbeurten te
+verwijderen. De eigenaar heeft de app getest en wil met een lege kast beginnen
+voordat hij zijn echte garderobe invoert.
+
+**Alleen `items` en `loads`.** De programmalijst en de `settings` (API-key, gekozen
+model, "lijst gecontroleerd", datum van de laatste export) blijven staan. Dat is het
+hele punt van de functie: opnieuw beginnen met de kleding, niet met het opnieuw
+instellen van de app. De programmalijst is afgestemd op de knop van de eigen machine
+en misschien met de hand aangepast, en de key is aangemaakt in AI Studio. Dat is
+configuratie die je bij opnieuw beginnen juist wilt houden. Het verschil is
+hetzelfde als bij de export (zie "Back-up: wat erin zit, wat niet"): items en
+ladingen zijn data, programma's en instellingen zijn inrichting. Wie echt alles kwijt
+wil, kan de websitegegevens in de browser wissen.
+
+**Eén transactie.** Items en ladingen worden samen geleegd, zodat je nooit
+achterblijft met ladingen die naar verdwenen items verwijzen, of andersom. De logica
+staat in `src/lib/freshStart.ts` en krijgt de database als parameter. Zo kan een
+unit test zonder browser bewijzen welke tabellen geleegd worden en welke niet.
+Een test op een echte IndexedDB zou `fake-indexeddb` vragen, een nieuwe
+dependency. Die is niet toegevoegd. Het gedrag is daarnaast in WebKit gecontroleerd
+op de echte database.
+
+**Bevestiging met de export ernaast.** De bevestiging zegt precies wat verdwijnt en
+wat blijft, en dat het niet ongedaan te maken is (harde regel 6). Tekst bij de knop
+en in de bevestiging wijst naar "Back-up maken", die er direct boven staat. Na
+afloop volgt een melding, omdat een lege kast anders niet van een fout te
+onderscheiden is.

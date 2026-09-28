@@ -1,4 +1,6 @@
+import type { Table } from 'dexie';
 import { db } from './db';
+import { clearClothesAndLoads } from './lib/freshStart';
 import { markWashed } from './lib/laundryState';
 import { planLoads, splitLoad, type LoadGroup } from './lib/planner';
 import type { WashLoad } from './types';
@@ -86,4 +88,16 @@ export async function detachFromPlannedLoads(itemIds: readonly string[]): Promis
     if (remaining.length) await db.loads.update(load.id, { itemIds: remaining });
     else await db.loads.delete(load.id);
   }
+}
+
+// "Alle kleding en wasbeurten verwijderen" (Instellingen): empties items and
+// loads in one transaction. Programs and settings stay (DECISIONS.md).
+export function clearAllClothesAndLoads(): Promise<void> {
+  return clearClothesAndLoads({
+    items: db.items,
+    loads: db.loads,
+    // Adapter for Dexie's overloaded transaction(); the tables are passed on
+    // unchanged, so the choice of tables stays in clearClothesAndLoads.
+    transaction: (mode, items, loads, scope) => db.transaction(mode, items as Table, loads as Table, scope),
+  });
 }
