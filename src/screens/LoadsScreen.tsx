@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { ColorSwatch } from '../components/ColorSwatch';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Thumbnail } from '../components/Thumbnail';
-import { BasketIcon } from '../components/icons';
+import { BasketIcon, ChevronRightIcon } from '../components/icons';
 import { db } from '../db';
 import { useLiveQuery } from '../hooks/useLiveQuery';
 import { colorGroupLabels, fabricClassLabels, formatProgramFacts, joinNames, nl } from '../i18n/nl';
@@ -64,6 +64,14 @@ export function LoadsScreen() {
             <p className="text-center text-sm text-slate-500">{nl.loads.replanHint}</p>
           </div>
         )}
+
+        <Link to="/loads/history" className="mt-2 flex items-center gap-3 rounded-xl bg-white p-4 active:bg-slate-50">
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-semibold">{nl.loads.historyLink}</span>
+            <span className="text-sm text-slate-500">{nl.loads.historyLinkBody}</span>
+          </span>
+          <ChevronRightIcon className="size-5 shrink-0 text-slate-400" />
+        </Link>
       </main>
     </>
   );

@@ -71,6 +71,22 @@ export const nl = {
     washed: 'Gewassen',
     replan: 'Alles opnieuw samenstellen',
     replanHint: 'Voegt alles in de wasmand en in deze ladingen opnieuw samen. Je splitsingen vervallen.',
+    historyLink: 'Geschiedenis',
+    historyLinkBody: 'Afgeronde wasbeurten',
+  },
+
+  history: {
+    title: 'Geschiedenis',
+    emptyTitle: 'Nog geen afgeronde wasbeurten',
+    emptyBody: 'Zet je een lading op Gewassen, dan verschijnt hij hier.',
+    program: (name: string, tempC?: number) => (tempC === undefined ? name : `${name} op ${tempC} °C`),
+    deletedProgram: (tempC?: number) =>
+      tempC === undefined ? 'Programma inmiddels verwijderd' : `Programma inmiddels verwijderd, op ${tempC} °C`,
+    hand: (tempC?: number) => (tempC === undefined ? 'Met de hand' : `Met de hand, max. ${tempC} °C`),
+    missing: (n: number) =>
+      n === 1 ? '1 item is inmiddels verwijderd' : `${n} items zijn inmiddels verwijderd`,
+    showItems: 'Items tonen',
+    hideItems: 'Items verbergen',
   },
 
   settings: {
@@ -449,4 +465,11 @@ export function formatProgramFacts(facts: ProgramFacts): string {
     case 'own':
       return `± ${formatDuration(facts.durationMinutes)} · eigen waarde, niet uit de handleiding`;
   }
+}
+
+// "27 september 2026, 14:30"
+export function formatDateTime(epochMs: number): string {
+  const d = new Date(epochMs);
+  const time = d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  return `${formatDate(epochMs)}, ${time}`;
 }

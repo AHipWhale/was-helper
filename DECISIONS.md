@@ -748,3 +748,30 @@ ingevuld (`durationMin`), dan verschijnt die alleen als er geen meting uit de
 handleiding is, met "eigen waarde, niet uit de handleiding" erbij. Zo blijven de
 twee bronnen zichtbaar gescheiden, zoals afgesproken bij het vastleggen van de
 referentiedata.
+
+### 2026-09-28 — Geschiedenis zonder totalen, en leesbaar na verwijderen
+
+Afgeronde ladingen werden al opgeslagen (`status: 'done'`, `completedAt`, `tempC`,
+`programId`) maar nergens getoond. Er is nu een geschiedenisscherm onder Ladingen.
+
+**Geen totalen of statistieken.** Verbruik optellen over wasbeurten lijkt voor de
+hand te liggen nu de referentiedata op het ladingenscherm staat. Maar voor de meeste
+programma's is niets gemeten (zie "Duur en verbruik tonen, nooit ermee sorteren").
+Een totaal zou dus een getal zijn op basis van halve data, dat eruitziet als het
+hele verhaal. Totalen kunnen later, als de eigenaar echte wasbeurten heeft gedraaid
+en blijkt welke programma's hij werkelijk gebruikt. Dan kan ook eerlijk getoond
+worden hoeveel wasbeurten wel en niet in het totaal zitten.
+
+**Een ontbrekend item breekt niets.** Een lading bewaart de ids van de items, en
+items kunnen na de wasbeurt verwijderd worden. De geschiedenis toont de items die
+nog bestaan en noemt de rest als aantal ("1 item is inmiddels verwijderd"). Het
+totaal aantal items van de wasbeurt blijft kloppen.
+
+**Het programma: huidige naam, of een leesbare terugval.** Een lading bewaart
+alleen het `programId`, niet de naam op het moment van wassen. Een hernoemd
+programma staat er daarom met zijn huidige naam. Dat is meestal wat je wilt,
+bijvoorbeeld na het corrigeren van "Quick 30" naar "Snelwas 30". Een verwijderd
+programma wordt "Programma inmiddels verwijderd", met de vastgelegde temperatuur
+erbij. Een lading zonder programma is met de hand gewassen. De naam alsnog per
+lading opslaan kan, maar dat is een wijziging van het datamodel en de export. Dat
+is niet gedaan zolang de huidige naam volstaat.

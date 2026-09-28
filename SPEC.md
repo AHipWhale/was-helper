@@ -324,7 +324,15 @@ geen maximum. Er is nog niets op gebouwd; zie §11 over vulgewicht.
    het aanbevolen programma en eventuele waarschuwingen. Per lading een knop
    "Gewassen" die de items op schoon zet. Per item een knop om het terug naar de
    wasmand te sturen, en bij een overbeschermingswaarschuwing een knop "Splits
-   deze lading" (§6.3).
+   deze lading" (§6.3). Bij het programma en de alternatieven staan de bekende duur
+   en het verbruik (§6.4). Onderaan een rij naar de geschiedenis.
+   - **Geschiedenis** (subscherm, `/loads/history`) — afgeronde wasbeurten, nieuwste
+     eerst: datum en tijd, programma en temperatuur zoals vastgelegd bij afvinken,
+     kleurgroep en aantal items. Aantikken toont welke items erin zaten. Items die
+     later verwijderd zijn, worden als aantal genoemd. Een hernoemd programma staat
+     er met zijn huidige naam, een verwijderd programma als "Programma inmiddels
+     verwijderd", en een lading zonder programma als "Met de hand". Nog geen totalen
+     of statistieken.
 5. **Instellingen** — API-key en modelkeuze voor de labelscanner (§8.1), export,
    import, opslagstatus (§7.3), en een rij naar het wasmachinescherm.
    - **Wasmachine** (subscherm, `/settings/machine`) — de programmalijst van de
