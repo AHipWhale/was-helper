@@ -315,6 +315,16 @@ geen maximum. Er is nog niets op gebouwd; zie §11 over vulgewicht.
 
 1. **Kast** — lijst van alle items met thumbnail. Filteren op kleurgroep,
    categorie, vuil/schoon. Zoeken op naam. Tikken opent detail.
+   - Sorteren: "Nieuwste eerst" (standaard, op `createdAt` aflopend, want tijdens het
+     invoeren van een garderobe wil je zien wat je net hebt toegevoegd) of "Op naam"
+     (alfabetisch).
+   - "Per categorie": een aan/uit-schakelaar die met beide sorteringen combineert.
+     De items staan dan onder kopjes per categorie, in de vaste volgorde van
+     `CATEGORIES` (niet alfabetisch), met de gekozen sortering binnen elke groep.
+     Lege categorieën verschijnen niet.
+   - Sorteren en groeperen zijn weergavekeuzes, geen filters. Ze tellen niet mee als
+     actief filter, en "Filters wissen" laat ze staan. Net als de filters staan ze in
+     de URL, zodat ze bewaard blijven als je een item opent en teruggaat.
 2. **Item toevoegen / bewerken** — foto maken of kiezen, naam, categorie,
    kleurgroep, temperatuur, programmaklasse, vlaggen, notities. Knop "Label scannen"
    die het AI-pad start (§8).

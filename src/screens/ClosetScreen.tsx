@@ -7,13 +7,21 @@ import { Thumbnail } from '../components/Thumbnail';
 import { db } from '../db';
 import { useLiveQuery } from '../hooks/useLiveQuery';
 import { categoryLabels, colorGroupLabels, nl } from '../i18n/nl';
-import { EMPTY_FILTER, filterItems, type ItemFilter } from '../lib/itemFilter';
+import {
+  clearFilters,
+  filterItems,
+  groupByCategory,
+  hasActiveFilter,
+  type ItemFilter,
+  type ItemSort,
+} from '../lib/itemFilter';
 import { moveToBasket, moveToCloset } from '../lib/laundryState';
 import { patchLaundry } from '../items';
 import { BasketIcon } from '../components/icons';
 import { CATEGORIES, COLOR_GROUPS, type Category, type ColorGroup, type TextileItem } from '../types';
 
-// Filters live in the URL so they survive opening an item and going back.
+// Filters and view choices live in the URL so they survive opening an item and
+// going back. Defaults (newest first, not grouped) are left out of the URL.
 function useFilter(): [ItemFilter, (patch: Partial<ItemFilter>) => void] {
   const [params, setParams] = useSearchParams();
   const color = params.get('color');
@@ -24,6 +32,8 @@ function useFilter(): [ItemFilter, (patch: Partial<ItemFilter>) => void] {
     colorGroup: COLOR_GROUPS.includes(color as ColorGroup) ? (color as ColorGroup) : null,
     category: CATEGORIES.includes(category as Category) ? (category as Category) : null,
     dirty: state === 'dirty' ? true : state === 'clean' ? false : null,
+    sort: params.get('sort') === 'name' ? 'name' : 'newest',
+    groupByCategory: params.get('group') === 'category',
   };
   const update = (patch: Partial<ItemFilter>) => {
     const next = { ...filter, ...patch };
@@ -32,6 +42,8 @@ function useFilter(): [ItemFilter, (patch: Partial<ItemFilter>) => void] {
     if (next.colorGroup) search.set('color', next.colorGroup);
     if (next.category) search.set('category', next.category);
     if (next.dirty !== null) search.set('state', next.dirty ? 'dirty' : 'clean');
+    if (next.sort === 'name') search.set('sort', 'name');
+    if (next.groupByCategory) search.set('group', 'category');
     setParams(search, { replace: true });
   };
   return [filter, update];
@@ -41,8 +53,7 @@ export function ClosetScreen() {
   const items = useLiveQuery(() => db.items.toArray());
   const [filter, setFilter] = useFilter();
   const visible = items ? filterItems(items, filter) : [];
-  const hasFilter =
-    filter.query !== '' || filter.colorGroup !== null || filter.category !== null || filter.dirty !== null;
+  const hasFilter = hasActiveFilter(filter);
 
   return (
     <>
@@ -105,6 +116,23 @@ export function ClosetScreen() {
                 </option>
               ))}
             </select>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <ChoiceChips
+                label={nl.closet.sortLabel}
+                options={SORT_OPTIONS}
+                value={filter.sort}
+                onChange={(sort) => setFilter({ sort })}
+              />
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={filter.groupByCategory}
+                  onChange={(e) => setFilter({ groupByCategory: e.target.checked })}
+                  className="size-5 accent-sky-700"
+                />
+                {nl.closet.groupByCategory}
+              </label>
+            </div>
           </div>
         )}
 
@@ -121,7 +149,7 @@ export function ClosetScreen() {
             {hasFilter && (
               <button
                 type="button"
-                onClick={() => setFilter(EMPTY_FILTER)}
+                onClick={() => setFilter(clearFilters(filter))}
                 className="min-h-11 font-medium text-sky-700"
               >
                 {nl.closet.clearFilters}
@@ -130,11 +158,21 @@ export function ClosetScreen() {
           </div>
         )}
 
-        <ul className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl bg-white">
-          {visible.map((item) => (
-            <ItemRow key={item.id} item={item} />
-          ))}
-        </ul>
+        {filter.groupByCategory ? (
+          groupByCategory(visible).map((group) => (
+            <section key={group.category} className="mt-5">
+              <h2 className="mb-2 flex items-baseline justify-between px-1 text-sm font-semibold text-slate-600">
+                {categoryLabels[group.category]}
+                <span className="font-normal text-slate-400">{nl.closet.count(group.items.length)}</span>
+              </h2>
+              <ItemList items={group.items} />
+            </section>
+          ))
+        ) : (
+          <div className="mt-3">
+            <ItemList items={visible} />
+          </div>
+        )}
       </main>
 
       <Link
@@ -147,6 +185,22 @@ export function ClosetScreen() {
         </svg>
       </Link>
     </>
+  );
+}
+
+const SORT_OPTIONS: { value: ItemSort; label: string }[] = [
+  { value: 'newest', label: nl.closet.sortNewest },
+  { value: 'name', label: nl.closet.sortName },
+];
+
+function ItemList({ items }: { items: TextileItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl bg-white">
+      {items.map((item) => (
+        <ItemRow key={item.id} item={item} />
+      ))}
+    </ul>
   );
 }
 
