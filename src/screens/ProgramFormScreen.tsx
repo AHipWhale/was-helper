@@ -4,6 +4,7 @@ import { ChoiceChips } from '../components/ChoiceChips';
 import { ColorSwatch } from '../components/ColorSwatch';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MultiChips } from '../components/MultiChips';
+import { blurOnEnter } from '../components/keyboard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { db } from '../db';
 import { useGoBack } from '../hooks/useGoBack';
@@ -125,6 +126,7 @@ function ProgramForm({ program, onDone }: { program?: WashProgram; onDone: () =>
           <input
             value={form.name}
             onChange={(e) => set('name', e.target.value)}
+            onKeyDown={blurOnEnter}
             placeholder={nl.program.namePlaceholder}
             className={inputClass}
             enterKeyHint="done"
@@ -159,7 +161,12 @@ function ProgramForm({ program, onDone }: { program?: WashProgram; onDone: () =>
         </div>
 
         <Field label={nl.program.note}>
-          <input value={form.note} onChange={(e) => set('note', e.target.value)} className={inputClass} />
+          <input
+            value={form.note}
+            onChange={(e) => set('note', e.target.value)}
+            onKeyDown={blurOnEnter}
+            className={inputClass}
+          />
         </Field>
 
         <Field label={nl.program.colorGroups} hint={nl.program.colorGroupsHint}>
@@ -230,6 +237,7 @@ function NumberInput({ value, onChange, unit }: { value: string; onChange: (v: s
         type="number"
         inputMode="numeric"
         min={1}
+        onKeyDown={blurOnEnter}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={`${inputClass} min-w-0`}

@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { ChoiceChips, type Choice } from '../components/ChoiceChips';
 import { ColorSwatch } from '../components/ColorSwatch';
 import { LabelScanPanel } from '../components/LabelScanPanel';
+import { blurOnEnter } from '../components/keyboard';
 import { PhotoInput } from '../components/PhotoInput';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Thumbnail } from '../components/Thumbnail';
@@ -313,6 +314,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           <input
             value={form.name}
             onChange={(e) => set('name', e.target.value)}
+            onKeyDown={blurOnEnter}
             placeholder={nl.form.namePlaceholder}
             className={inputClass}
             enterKeyHint="done"
@@ -320,7 +322,12 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
         </Field>
 
         <Field label={nl.form.brand} scanned={fromScan('brand')}>
-          <input value={form.brand} onChange={(e) => set('brand', e.target.value)} className={inputClass} />
+          <input
+            value={form.brand}
+            onChange={(e) => set('brand', e.target.value)}
+            onKeyDown={blurOnEnter}
+            className={inputClass}
+          />
         </Field>
 
         <Field label={nl.form.category} scanned={fromScan('category')}>
@@ -413,6 +420,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
                 inputMode="numeric"
                 min={1}
                 max={365}
+                onKeyDown={blurOnEnter}
                 value={form.refreshIntervalDays}
                 onChange={(e) => {
                   const days = Math.round(Number(e.target.value));
@@ -441,6 +449,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           <input
             value={form.material}
             onChange={(e) => set('material', e.target.value)}
+            onKeyDown={blurOnEnter}
             placeholder={nl.form.materialPlaceholder}
             className={inputClass}
           />
