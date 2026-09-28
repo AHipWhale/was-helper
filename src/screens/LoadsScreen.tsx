@@ -5,10 +5,11 @@ import { Thumbnail } from '../components/Thumbnail';
 import { BasketIcon } from '../components/icons';
 import { db } from '../db';
 import { useLiveQuery } from '../hooks/useLiveQuery';
-import { colorGroupLabels, fabricClassLabels, joinNames, nl } from '../i18n/nl';
-import { analyzeLoad, type LoadAnalysis, type LoadWarning } from '../lib/planner';
+import { colorGroupLabels, fabricClassLabels, formatProgramFacts, joinNames, nl } from '../i18n/nl';
+import { analyzeLoad, type LoadAnalysis, type LoadWarning, type ProgramChoice } from '../lib/planner';
+import { programFacts } from '../lib/programFacts';
 import { completeLoad, replanAll, returnToBasket, splitOff } from '../loads';
-import { COLOR_GROUPS, type TextileItem, type WashLoad } from '../types';
+import { COLOR_GROUPS, type TextileItem, type WashLoad, type WashProgram } from '../types';
 
 export function LoadsScreen() {
   const loads = useLiveQuery(() => db.loads.where('status').equals('planned').toArray());
@@ -48,7 +49,7 @@ export function LoadsScreen() {
         )}
 
         {cards.map(({ load, loadItems, analysis }) => (
-          <LoadCard key={load.id} load={load} items={loadItems} analysis={analysis} />
+          <LoadCard key={load.id} load={load} items={loadItems} analysis={analysis} programs={programs} />
         ))}
 
         {cards.length > 0 && (
@@ -68,8 +69,26 @@ export function LoadsScreen() {
   );
 }
 
-function LoadCard({ load, items, analysis }: { load: WashLoad; items: TextileItem[]; analysis: LoadAnalysis }) {
+function LoadCard({
+  load,
+  items,
+  analysis,
+  programs,
+}: {
+  load: WashLoad;
+  items: TextileItem[];
+  analysis: LoadAnalysis;
+  programs: WashProgram[];
+}) {
   const { advice } = analysis;
+  // Known duration and consumption of a choice, for information only; the
+  // order of the choices is the planner's (DECISIONS.md).
+  const factsText = (choice: ProgramChoice) => {
+    const program = programs.find((p) => p.id === choice.program.id);
+    const facts = program && programFacts(program, choice.tempC);
+    return facts ? formatProgramFacts(facts) : undefined;
+  };
+  const mainFacts = advice.kind === 'machine' ? factsText(advice.choice) : undefined;
   const separately = items.length === 1 && items[0].washSeparately;
   const names = (ids: string[]) =>
     joinNames(ids.map((id) => items.find((i) => i.id === id)?.name ?? ''));
@@ -95,14 +114,22 @@ function LoadCard({ load, items, analysis }: { load: WashLoad; items: TextileIte
       {advice.kind === 'machine' ? (
         <div>
           <p className="text-2xl font-semibold">{nl.loads.machineAdvice(advice.choice.program.name, advice.choice.tempC)}</p>
+          {mainFacts && <p className="text-sm text-slate-600">{mainFacts}</p>}
           {advice.alternatives.length > 0 && (
-            <p className="text-sm text-slate-500">
-              {nl.loads.alternatives}{' '}
-              {advice.alternatives
-                .slice(0, 3)
-                .map((a) => nl.loads.machineAdvice(a.program.name, a.tempC))
-                .join(' · ')}
-            </p>
+            <div className="mt-2 text-sm text-slate-500">
+              <p>{nl.loads.alternatives}</p>
+              <ul className="flex flex-col gap-0.5">
+                {advice.alternatives.slice(0, 3).map((a) => {
+                  const facts = factsText(a);
+                  return (
+                    <li key={a.program.id}>
+                      <span className="text-slate-700">{nl.loads.machineAdvice(a.program.name, a.tempC)}</span>
+                      {facts && <span> · {facts}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
         </div>
       ) : (

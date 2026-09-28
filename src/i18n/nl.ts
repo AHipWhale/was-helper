@@ -1,6 +1,7 @@
 // All user-facing text. UI is Dutch, code is English (see CLAUDE.md).
 
 import type { ScanFailure } from '../lib/labelScan';
+import type { ProgramFacts } from '../lib/programFacts';
 import type { Category, ColorGroup, FabricClass } from '../types';
 
 export const colorGroupLabels: Record<ColorGroup, string> = {
@@ -408,4 +409,44 @@ export function scanFailureText(failure: ScanFailure, model: string): string {
 // Display name of a model: the known name, or the id for a typed-in model.
 export function modelName(id: string): string {
   return nl.ai.models[id]?.name ?? id;
+}
+
+// "2 u 17", "2 u", "30 min"
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} u` : `${h} u ${String(m).padStart(2, '0')}`;
+}
+
+const kWh = (value: number) => value.toLocaleString('nl-NL', { maximumFractionDigits: 2 });
+const liters = (value: number) => Math.round(value).toLocaleString('nl-NL');
+const range = (values: number[], format: (v: number) => string) => {
+  const low = format(Math.min(...values));
+  const high = format(Math.max(...values));
+  return low === high ? low : `${low}–${high}`;
+};
+
+// Duration and consumption next to a program advice, e.g.
+// "± 2 u 17 · 0,25 kWh · 84 L". The duration is shown as an approximation,
+// because the real duration depends on temperature and load.
+export function formatProgramFacts(facts: ProgramFacts): string {
+  switch (facts.kind) {
+    case 'measured': {
+      const { durationMinutes, energyKWh, waterLiters } = facts.measurement;
+      return `± ${formatDuration(durationMinutes)} · ${kWh(energyKWh)} kWh · ${liters(waterLiters)} L`;
+    }
+    case 'byLoad': {
+      const ms = facts.measurements;
+      const durations = ms.map((m) => m.durationMinutes);
+      const loads = ms.map((m) => m.loadKg);
+      return (
+        `${formatDuration(Math.min(...durations))} tot ${formatDuration(Math.max(...durations))}, ` +
+        `afhankelijk van de vulling (${range(loads, String)} kg) · ` +
+        `${range(ms.map((m) => m.energyKWh), kWh)} kWh · ${range(ms.map((m) => m.waterLiters), liters)} L`
+      );
+    }
+    case 'own':
+      return `± ${formatDuration(facts.durationMinutes)} · eigen waarde, niet uit de handleiding`;
+  }
 }

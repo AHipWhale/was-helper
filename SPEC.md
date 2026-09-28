@@ -442,6 +442,31 @@ De aanbevolen temperatuurinstelling is de hoogste waarde in `tempOptions` die
 
 Uitvoer: `"Fijne was op 30 °C"`. Alternatieven worden eronder getoond.
 
+**Duur en verbruik als informatie.** Bij het aanbevolen programma en bij elk
+alternatief toont het ladingenscherm wat er bekend is over duur, energie en water,
+bijvoorbeeld "± 3 u 48 · 1,81 kWh · 84 L". Opzoeken gebeurt in
+`src/lib/programFacts.ts`:
+
+- alleen exacte metingen uit de handleiding (§4.6), gezocht via `referenceKey` plus
+  de aanbevolen temperatuurinstelling. Geen rij die past betekent niets tonen: geen
+  streepje, geen nul, geen benadering. Katoen op 30, 40 en 95 °C is onbekend;
+- rijen met een optie (`Katoen 40 ℃ + Intensief`) tellen nooit als meting van het
+  gewone programma;
+- Eco 40-60 heeft geen eigen instelling en drie metingen bij verschillende belading.
+  Die worden getoond als bereik met de vulling erbij ("2 u 43 tot 3 u 38,
+  afhankelijk van de vulling (2–8 kg)");
+- Mix en Snelwas 30 zijn elk één meting zonder vermelde instelling. Die passen dus
+  bij geen enkele instelling en worden niet getoond;
+- een programma zonder `referenceKey`, of zonder passende meting, toont de eigen
+  `durationMin` als die is ingevuld, zichtbaar als eigen waarde en niet als meting
+  uit de handleiding. Een meting uit de handleiding gaat voor;
+- de duur staat er als benadering ("±"), want de werkelijke duur hangt af van
+  temperatuur en belading.
+
+**Duur en verbruik zijn geen sorteercriterium.** De volgorde van kandidaten blijft
+precies zoals hierboven: veiligheid en reinigingskracht bepalen de keuze, niet
+snelheid of verbruik.
+
 Is er geen enkele kandidaat, meld dan dat de machine geen geschikt programma heeft
 en adviseer handwas.
 

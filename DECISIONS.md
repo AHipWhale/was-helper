@@ -709,3 +709,42 @@ suggereren wat niet meer klopt. Het model tonen is bedoeld om direct na de scan 
 verschil tussen de modellen te zien, en daarvoor is het voorstel de juiste plek.
 Moet het ooit wel per item bewaard worden, dan is dat een nieuwe beslissing, en
 hoort het ook in de export.
+
+### 2026-09-28 — Duur en verbruik tonen, nooit ermee sorteren
+
+Het ladingenscherm toont nu bij het aanbevolen programma en de alternatieven wat de
+handleiding over duur, energie en water zegt. De eigenaar wil zien of hij onnodig
+het lange programma kiest. De referentiedata werd tot nu toe door geen enkel scherm
+gebruikt.
+
+**Het is informatie, geen sorteerregel.** De volgorde van de kandidaten in §6.4
+blijft precies zoals hij was: eerst veiligheid (rang en temperatuur), dan
+reinigingskracht, en pas daarna tie-breaks die niets met snelheid te maken hebben.
+Nu de cijfers op het scherm staan, zal het verleidelijk zijn om bij gelijke
+kandidaten "de kortste eerst" te zetten, of om Eco 40-60 voorrang te geven omdat
+het zuiniger is. Niet doen. Een sorteerregel op duur kan alleen werken voor de paar
+programma's die gemeten zijn. De andere programma's hebben geen cijfer en zouden
+dan onvoorspelbaar zakken of stijgen. Bovendien verschuift het de vraag van "wat is
+veilig en schoon" naar "wat is snel", en dat is een productbeslissing die de
+eigenaar niet genomen heeft. Een test bewaakt dat `rankPrograms` dezelfde volgorde
+geeft, welke duur er ook bij de programma's staat.
+
+**Alleen exacte metingen, onbekend blijft onbekend.** Dezelfde lijn als bij het
+vastleggen van de referentiedata: niets interpoleren, niets afronden tot iets wat
+op een meting lijkt. Katoen op 40 °C laat niets zien, ook al zijn 20 en 60 bekend.
+"Katoen 40 ℃ + Intensief" is een andere wasbeurt en telt niet als Katoen op 40.
+Een lege plek is eerlijker dan een getal dat uit de handleiding lijkt te komen maar
+verzonnen is.
+
+**Mix en Snelwas 30 blijven leeg.** De handleiding noemt voor die twee rijen geen
+temperatuurinstelling. Eén meting bij een onbekende instelling tonen bij "Mix op
+20 °C" is precies het afleiden dat niet mag. Eco 40-60 is anders: dat programma heeft
+geen aparte instelling (het wast 40- en 60-graden-katoen in één cyclus) en is bij
+drie beladingen gemeten. Die metingen gelden voor het programma als geheel en staan
+er daarom als bereik, met de vulling erbij.
+
+**Handleiding gaat voor eigen waarneming.** Staat bij een programma zelf een duur
+ingevuld (`durationMin`), dan verschijnt die alleen als er geen meting uit de
+handleiding is, met "eigen waarde, niet uit de handleiding" erbij. Zo blijven de
+twee bronnen zichtbaar gescheiden, zoals afgesproken bij het vastleggen van de
+referentiedata.
