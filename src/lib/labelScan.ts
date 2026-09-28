@@ -23,6 +23,7 @@ Velden:
 - bleachAllowed: true alleen als bleken toegestaan is (driehoek niet doorgestreept).
 - ironMaxDots: het aantal punten in het strijkijzer (1, 2 of 3), 0 als het strijkijzer doorgestreept is, null als er geen strijksymbool is.
 - tumbleDryAllowed: true als de droger toegestaan is, false als het droogtrommelsymbool doorgestreept is, null als het symbool ontbreekt.
+- brand: het merk zoals het op het label staat, en null als er geen merknaam op het label te zien is. Raad geen merk op grond van de stijl van het label of van het kledingstuk; neem alleen over wat er letterlijk staat.
 - material: de materiaalsamenstelling zoals op het label, bijvoorbeeld "98% katoen, 2% elastaan".
 - notes: overige tekst op het label, letterlijk overgenomen.
 - confidence: hoe zeker je bent van de uitlezing als geheel: high, medium of low.`;
@@ -39,6 +40,7 @@ export const LABEL_SCAN_SCHEMA = {
     bleachAllowed: { type: 'BOOLEAN' },
     ironMaxDots: { type: 'INTEGER', nullable: true, description: '0 tot en met 3' },
     tumbleDryAllowed: { type: 'BOOLEAN', nullable: true },
+    brand: { type: 'STRING', nullable: true, description: 'merk zoals op het label; null als er geen staat' },
     material: { type: 'STRING', nullable: true },
     notes: { type: 'STRING', nullable: true, description: 'overige labeltekst, letterlijk overgenomen' },
     confidence: { type: 'STRING', enum: ['high', 'medium', 'low'] },
@@ -50,6 +52,7 @@ export const LABEL_SCAN_SCHEMA = {
     'bleachAllowed',
     'ironMaxDots',
     'tumbleDryAllowed',
+    'brand',
     'material',
     'notes',
     'confidence',
@@ -61,6 +64,7 @@ export const LABEL_SCAN_SCHEMA = {
     'bleachAllowed',
     'ironMaxDots',
     'tumbleDryAllowed',
+    'brand',
     'material',
     'notes',
     'confidence',
@@ -88,7 +92,15 @@ export type Confidence = 'high' | 'medium' | 'low';
 export type ScannedFields = Partial<
   Pick<
     TextileItem,
-    'maxTempC' | 'fabricClass' | 'washSeparately' | 'bleachAllowed' | 'ironMaxDots' | 'tumbleDryAllowed' | 'material' | 'notes'
+    | 'maxTempC'
+    | 'fabricClass'
+    | 'washSeparately'
+    | 'bleachAllowed'
+    | 'ironMaxDots'
+    | 'tumbleDryAllowed'
+    | 'brand'
+    | 'material'
+    | 'notes'
   >
 >;
 
@@ -158,11 +170,14 @@ export function interpretScanResponse(response: unknown): ScanResult {
   }
 
   if (typeof raw.tumbleDryAllowed === 'boolean') fields.tumbleDryAllowed = raw.tumbleDryAllowed;
+  if (typeof raw.brand === 'string' && raw.brand.trim()) fields.brand = raw.brand.trim();
   if (typeof raw.material === 'string' && raw.material.trim()) fields.material = raw.material.trim();
   if (typeof raw.notes === 'string' && raw.notes.trim()) fields.notes = raw.notes.trim();
 
   // Nothing specific was read from the label: the photo is unreadable.
-  // washSeparately and bleachAllowed are always booleans and do not count.
+  // washSeparately and bleachAllowed are always booleans and do not count. A
+  // brand alone does not count either: a brand label next to an unreadable
+  // care label says nothing about how to wash the item.
   const readSomething =
     fields.maxTempC !== undefined ||
     fields.ironMaxDots !== undefined ||

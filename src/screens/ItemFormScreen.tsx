@@ -110,6 +110,7 @@ const optionalText = (value: string) => value.trim() || undefined;
 // Form fields a scan can fill, and which of them are visible in the form.
 type ScannableKey = keyof ScannedFields;
 const VISIBLE_SCAN_FIELDS: readonly ScannableKey[] = [
+  'brand',
   'maxTempC',
   'fabricClass',
   'washSeparately',
@@ -178,6 +179,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
     setForm((f) => ({
       ...f,
       ...fields,
+      brand: fields.brand ?? f.brand,
       material: fields.material ?? f.material,
       notes: fields.notes ?? f.notes,
       // A new scan replaces the label photo to keep, and starts unchecked.
@@ -306,7 +308,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.brand}>
+        <Field label={nl.form.brand} scanned={fromScan('brand')}>
           <input value={form.brand} onChange={(e) => set('brand', e.target.value)} className={inputClass} />
         </Field>
 

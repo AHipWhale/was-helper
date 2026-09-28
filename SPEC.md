@@ -647,6 +647,7 @@ washSeparately: boolean
 bleachAllowed: boolean
 ironMaxDots: integer | null     // 0..3
 tumbleDryAllowed: boolean | null
+brand: string | null            // merk zoals op het label, null als er geen staat
 material: string | null
 notes: string | null            // overige labeltekst, letterlijk overgenomen
 confidence: enum                // high | medium | low
@@ -662,6 +663,9 @@ confidence: enum                // high | medium | low
   *dit* kledingstuk vraagt. De algemene zin "wash dark colors separately" gaat over
   sorteren op kleur en is géén reden voor `true`. Zie §4.2.
 - Bij twijfel over een veld: `null`, en `confidence` op `low`.
+- `brand`: het merk zoals het op het label staat, en `null` als er geen merknaam op
+  het label te zien is. Het model mag geen merk raden op grond van de stijl van het
+  label of van het kledingstuk; alleen wat er letterlijk staat.
 
 ### 8.4 Gedrag in de interface
 
@@ -683,7 +687,11 @@ Invulling:
   wordt niet ingevuld en zet de confidence op `low`. Gemini kan gehele getallen in
   het schema niet tot vaste waarden beperken, dus de app controleert dat zelf.
 - Leest de scan niets specifieks (alles `null`) en is de confidence `low`, dan geldt
-  de foto als onleesbaar.
+  de foto als onleesbaar. Een merk alleen telt daarbij niet mee: een leesbaar
+  merklabel naast een onleesbaar waslabel zegt niets over hoe het item gewassen moet
+  worden.
+- Het merk wordt net als het materiaal alleen overgenomen als het na trimmen niet
+  leeg is, en gemarkeerd als "uit scan".
 - "Opnieuw scannen" met een nieuwe foto vervangt het voorstel.
 - Bij elk scanvoorstel staat klein welk model het heeft uitgelezen. Dit wordt niet
   bij het item opgeslagen.

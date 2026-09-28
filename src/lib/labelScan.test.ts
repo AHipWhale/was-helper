@@ -37,6 +37,7 @@ test('the prompt carries the SPEC §8.3 instructions literally', () => {
     'Zet washSeparately alleen op true als het label om aparte behandeling van dit kledingstuk vraagt.',
     'De algemene zin "wash dark colors separately" gaat over sorteren op kleur en is géén reden voor true.',
     'Bij twijfel over een veld: null, en confidence op low.',
+    'brand: het merk zoals het op het label staat, en null als er geen merknaam op het label te zien is. Raad geen merk op grond van de stijl van het label of van het kledingstuk; neem alleen over wat er letterlijk staat.',
   ]) {
     assert.ok(LABEL_SCAN_PROMPT.includes(line), line);
   }
@@ -51,10 +52,13 @@ test('the schema matches SPEC §8.2 one to one and requires every field', () => 
     'bleachAllowed',
     'ironMaxDots',
     'tumbleDryAllowed',
+    'brand',
     'material',
     'notes',
     'confidence',
   ]);
+  assert.deepEqual([p.brand.type, p.brand.nullable], ['STRING', true]);
+  assert.deepEqual(LABEL_SCAN_SCHEMA.propertyOrdering, Object.keys(p));
   assert.deepEqual([p.maxTempC.type, p.maxTempC.nullable], ['INTEGER', true]);
   assert.deepEqual(p.fabricClass.enum, ['cotton', 'synthetic', 'delicate', 'wool', 'handwash']);
   assert.equal(p.washSeparately.type, 'BOOLEAN');
@@ -100,6 +104,33 @@ test('null fields are not filled in', () => {
   assert.equal('tumbleDryAllowed' in r.suggestion.fields, false);
   assert.equal('material' in r.suggestion.fields, false);
   assert.equal('notes' in r.suggestion.fields, false);
+});
+
+test('a brand on the label is taken over, trimmed', () => {
+  const r = interpretScanResponse(reply(label({ brand: '  Uniqlo ' })));
+  assert.ok(r.ok);
+  if (r.ok) assert.equal(r.suggestion.fields.brand, 'Uniqlo');
+});
+
+test('a null or empty brand does not fill the field', () => {
+  for (const brand of [null, '', '   ']) {
+    const r = interpretScanResponse(reply(label({ brand })));
+    assert.ok(r.ok);
+    if (r.ok) assert.equal('brand' in r.suggestion.fields, false, JSON.stringify(brand));
+  }
+});
+
+test('a response with only a brand is still an unreadable photo', () => {
+  const onlyBrand = label({
+    brand: 'Uniqlo',
+    maxTempC: null,
+    ironMaxDots: null,
+    tumbleDryAllowed: null,
+    material: null,
+    notes: null,
+    confidence: 'low',
+  });
+  assert.deepEqual(interpretScanResponse(reply(onlyBrand)), { ok: false, failure: 'unreadable' });
 });
 
 test('a temperature that is not on a label is not filled in and lowers confidence', () => {
