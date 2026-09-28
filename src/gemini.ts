@@ -55,12 +55,19 @@ export async function testApiKey(apiKey: string, model: string): Promise<void> {
   await request(`models/${model}`, apiKey);
 }
 
-export async function scanLabel(apiKey: string, model: string, jpeg: ArrayBuffer): Promise<ScanSuggestion> {
+// The label photo is required; the item photo is optional and adds category,
+// color group and a name suggestion. Both go in one request.
+export async function scanLabel(
+  apiKey: string,
+  model: string,
+  labelJpeg: ArrayBuffer,
+  itemJpeg?: ArrayBuffer,
+): Promise<ScanSuggestion> {
   const body = await request(`models/${model}:generateContent`, apiKey, {
     method: 'POST',
-    body: JSON.stringify(buildScanRequest(bytesToBase64(jpeg))),
+    body: JSON.stringify(buildScanRequest(bytesToBase64(labelJpeg), itemJpeg && bytesToBase64(itemJpeg))),
   });
-  const result = interpretScanResponse(body);
+  const result = interpretScanResponse(body, { withItemPhoto: itemJpeg !== undefined });
   if (!result.ok) throw new GeminiError(result.failure);
   return result.suggestion;
 }

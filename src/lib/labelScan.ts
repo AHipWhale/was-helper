@@ -1,12 +1,34 @@
 // Reading a care label photo with Gemini, see SPEC.md §8. Pure functions:
 // building the request and interpreting the response. The network call lives
 // in src/gemini.ts. The planner never uses AI; this is the only AI in the app.
+//
+// One request carries the label photo (required) and, when the item has one,
+// the photo of the item itself (optional). The label gives the washing
+// instructions; the item photo gives category, color group and a name.
 
-import { FABRIC_CLASSES, MAX_TEMPS, type FabricClass, type TextileItem } from '../types.ts';
+import {
+  CATEGORIES,
+  COLOR_GROUPS,
+  FABRIC_CLASSES,
+  MAX_TEMPS,
+  type Category,
+  type ColorGroup,
+  type FabricClass,
+  type TextileItem,
+} from '../types.ts';
+
+const INTRO_WITH_ITEM_PHOTO = `Je krijgt twee afbeeldingen van een kledingstuk of van huishoudtextiel. Afbeelding 1 is het waslabel. Afbeelding 2 is een foto van het kledingstuk zelf. Vul het JSON-schema in.
+
+Wat uit welke foto komt:
+- Uit het waslabel (afbeelding 1) komen de wasinstructies: maxTempC, fabricClass, washSeparately, bleachAllowed, ironMaxDots, tumbleDryAllowed, brand, material en notes.
+- Uit de kledingfoto (afbeelding 2) komen alleen category, colorGroup en name.
+- Leid de wasinstructies nooit af uit de kledingfoto, en category, colorGroup en name nooit uit het label.`;
+
+const INTRO_LABEL_ONLY = `Je krijgt één afbeelding: het waslabel van een kledingstuk of van huishoudtextiel. Er is geen foto van het kledingstuk zelf. Lees het label uit en vul het JSON-schema in. Zet category, colorGroup en name op null: die komen alleen uit een foto van het kledingstuk.`;
 
 // The instructions from SPEC.md §8.3 are quoted literally. The field notes
 // explain the schema from §8.2 to the model.
-export const LABEL_SCAN_PROMPT = `Je krijgt een foto van het waslabel van een kledingstuk of van huishoudtextiel. Lees het label uit en vul het JSON-schema in.
+export const LABEL_INSTRUCTIONS = `Uit het waslabel.
 
 Instructies:
 - Lees zowel de ISO-symbolen als de tekst op het label.
@@ -28,6 +50,19 @@ Velden:
 - notes: overige tekst op het label, letterlijk overgenomen.
 - confidence: hoe zeker je bent van de uitlezing als geheel: high, medium of low.`;
 
+export const ITEM_PHOTO_INSTRUCTIONS = `Uit de kledingfoto.
+
+Velden:
+- category: wat voor stuk het is. Precies één van: top (bovenstuk), bottom (broek of rok), dress (jurk), outerwear (jas), knitwear (trui of vest), underwear (ondergoed), socks (sokken), sportswear (sportkleding), towel (handdoek of theedoek), bedding (beddengoed), other (overig). Bij twijfel: other. Niet gokken.
+- colorGroup: de wasgroep van de kleur. Precies één van: white (wit), light (lichte kleuren en pastels), dark (donkere kleuren zoals zwart, marineblauw en donkergrijs), red (rood en felle kleuren). Kleur op een foto wordt beïnvloed door het licht en de witbalans. Twijfel je tussen twee groepen, geef dan null en zet confidence op low: een lege kleurgroep is beter dan een gok, want de kleurgroep bepaalt bij welke was het kledingstuk terechtkomt.
+- name: een kort, feitelijk voorstel van een paar woorden in het Nederlands, zoals "Chino lichtblauw" of "Handdoek wit". Geen merknaam en geen verzonnen details.`;
+
+export function buildScanPrompt(withItemPhoto: boolean): string {
+  return withItemPhoto
+    ? [INTRO_WITH_ITEM_PHOTO, LABEL_INSTRUCTIONS, ITEM_PHOTO_INSTRUCTIONS].join('\n\n')
+    : [INTRO_LABEL_ONLY, LABEL_INSTRUCTIONS].join('\n\n');
+}
+
 // SPEC.md §8.2, one to one with TextileItem, in Gemini's OpenAPI subset.
 // Gemini cannot restrict an integer to a set of values, so maxTempC and
 // ironMaxDots are checked again in interpretScanResponse.
@@ -43,6 +78,10 @@ export const LABEL_SCAN_SCHEMA = {
     brand: { type: 'STRING', nullable: true, description: 'merk zoals op het label; null als er geen staat' },
     material: { type: 'STRING', nullable: true },
     notes: { type: 'STRING', nullable: true, description: 'overige labeltekst, letterlijk overgenomen' },
+    // From the item photo; null when there is none.
+    category: { type: 'STRING', nullable: true, enum: [...CATEGORIES] },
+    colorGroup: { type: 'STRING', nullable: true, enum: [...COLOR_GROUPS] },
+    name: { type: 'STRING', nullable: true, description: 'kort Nederlands naamvoorstel uit de kledingfoto' },
     confidence: { type: 'STRING', enum: ['high', 'medium', 'low'] },
   },
   required: [
@@ -55,6 +94,9 @@ export const LABEL_SCAN_SCHEMA = {
     'brand',
     'material',
     'notes',
+    'category',
+    'colorGroup',
+    'name',
     'confidence',
   ],
   propertyOrdering: [
@@ -67,16 +109,26 @@ export const LABEL_SCAN_SCHEMA = {
     'brand',
     'material',
     'notes',
+    'category',
+    'colorGroup',
+    'name',
     'confidence',
   ],
 } as const;
 
-export function buildScanRequest(jpegBase64: string) {
+// Label photo first, then the item photo when there is one, then the prompt.
+// Both photos go in one request: one scan costs one request of the daily limit.
+export function buildScanRequest(labelJpegBase64: string, itemJpegBase64?: string) {
+  const image = (data: string) => ({ inlineData: { mimeType: 'image/jpeg', data } });
   return {
     contents: [
       {
         role: 'user',
-        parts: [{ inlineData: { mimeType: 'image/jpeg', data: jpegBase64 } }, { text: LABEL_SCAN_PROMPT }],
+        parts: [
+          image(labelJpegBase64),
+          ...(itemJpegBase64 ? [image(itemJpegBase64)] : []),
+          { text: buildScanPrompt(itemJpegBase64 !== undefined) },
+        ],
       },
     ],
     generationConfig: {
@@ -101,6 +153,9 @@ export type ScannedFields = Partial<
     | 'brand'
     | 'material'
     | 'notes'
+    | 'category'
+    | 'colorGroup'
+    | 'name'
   >
 >;
 
@@ -125,7 +180,10 @@ export type ScanResult = { ok: true; suggestion: ScanSuggestion } | { ok: false;
 // Reads Gemini's generateContent response. With responseSchema the text is
 // guaranteed JSON of the right shape; it is still checked, because a value
 // outside the label vocabulary (e.g. 50 °C) must not reach the form.
-export function interpretScanResponse(response: unknown): ScanResult {
+// `withItemPhoto`: whether an item photo was sent. Without one, category,
+// color group and name are ignored even if the model returns them, so
+// nothing reaches the form that was not seen.
+export function interpretScanResponse(response: unknown, { withItemPhoto = false } = {}): ScanResult {
   const r = response as {
     candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
     promptFeedback?: { blockReason?: string };
@@ -174,10 +232,22 @@ export function interpretScanResponse(response: unknown): ScanResult {
   if (typeof raw.material === 'string' && raw.material.trim()) fields.material = raw.material.trim();
   if (typeof raw.notes === 'string' && raw.notes.trim()) fields.notes = raw.notes.trim();
 
+  if (withItemPhoto) {
+    if (CATEGORIES.includes(raw.category as Category)) fields.category = raw.category as Category;
+    else if (raw.category !== null && raw.category !== undefined) outOfVocabulary();
+    // A wrong color group puts the item in the wrong wash, so null (doubt)
+    // simply leaves the field for the user.
+    if (COLOR_GROUPS.includes(raw.colorGroup as ColorGroup)) fields.colorGroup = raw.colorGroup as ColorGroup;
+    else if (raw.colorGroup !== null && raw.colorGroup !== undefined) outOfVocabulary();
+    if (typeof raw.name === 'string' && raw.name.trim()) fields.name = raw.name.trim();
+  }
+
   // Nothing specific was read from the label: the photo is unreadable.
   // washSeparately and bleachAllowed are always booleans and do not count. A
   // brand alone does not count either: a brand label next to an unreadable
-  // care label says nothing about how to wash the item.
+  // care label says nothing about how to wash the item. Category, color group
+  // and name come from the item photo and do not count: only the label decides
+  // whether the scan succeeded.
   const readSomething =
     fields.maxTempC !== undefined ||
     fields.ironMaxDots !== undefined ||

@@ -110,6 +110,9 @@ const optionalText = (value: string) => value.trim() || undefined;
 // Form fields a scan can fill, and which of them are visible in the form.
 type ScannableKey = keyof ScannedFields;
 const VISIBLE_SCAN_FIELDS: readonly ScannableKey[] = [
+  'name',
+  'category',
+  'colorGroup',
   'brand',
   'maxTempC',
   'fabricClass',
@@ -175,17 +178,25 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
   const fromScan = (key: ScannableKey) => scannedFields.has(key);
 
   function applyScan(suggestion: ScanSuggestion, labelPhoto: ArrayBuffer, model: string) {
-    const { fields } = suggestion;
+    const { name, ...fields } = suggestion.fields;
+    // The suggested name only fills an empty name field: a name the user typed
+    // is better than a suggestion, also on a second scan.
+    const applyName = name !== undefined && !form.name.trim();
     setForm((f) => ({
       ...f,
       ...fields,
+      name: applyName ? name : f.name,
       brand: fields.brand ?? f.brand,
       material: fields.material ?? f.material,
       notes: fields.notes ?? f.notes,
+      // A suggested category brings its usual refresh rhythm, through the same
+      // app logic as choosing the category by hand; never from the AI.
+      refreshIntervalDays:
+        fields.category && !intervalTouched ? suggestedRefreshInterval(fields.category) : f.refreshIntervalDays,
       // A new scan replaces the label photo to keep, and starts unchecked.
       labelPhoto: undefined,
     }));
-    const filled = VISIBLE_SCAN_FIELDS.filter((key) => key in fields);
+    const filled = VISIBLE_SCAN_FIELDS.filter((key) => (key === 'name' ? applyName : key in fields));
     setScannedFields(new Set(filled));
     setScan({ confidence: suggestion.confidence, labelPhoto, count: filled.length, model });
   }
@@ -264,7 +275,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           <PhotoInput photo={form.photo} onChange={(photo) => set('photo', photo)} />
         </Field>
 
-        <LabelScanPanel scanned={scan !== undefined} onResult={applyScan} />
+        <LabelScanPanel scanned={scan !== undefined} itemPhoto={form.photo} onResult={applyScan} />
 
         {scan && (
           <div role="status" className="flex flex-col gap-3 rounded-xl bg-white p-4 text-sm">
@@ -298,7 +309,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           </Field>
         )}
 
-        <Field label={nl.form.name}>
+        <Field label={nl.form.name} scanned={fromScan('name')}>
           <input
             value={form.name}
             onChange={(e) => set('name', e.target.value)}
@@ -312,7 +323,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           <input value={form.brand} onChange={(e) => set('brand', e.target.value)} className={inputClass} />
         </Field>
 
-        <Field label={nl.form.category}>
+        <Field label={nl.form.category} scanned={fromScan('category')}>
           <ChoiceChips
             label={nl.form.category}
             options={CATEGORIES.map((c) => ({ value: c, label: categoryLabels[c] }))}
@@ -321,7 +332,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.colorGroup}>
+        <Field label={nl.form.colorGroup} scanned={fromScan('colorGroup')}>
           <ChoiceChips
             label={nl.form.colorGroup}
             options={COLOR_GROUPS.map((c) => ({

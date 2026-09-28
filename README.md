@@ -24,7 +24,7 @@ On an iPhone, install it to the home screen (Safari → Share → *Zet op begins
 
 **Back-up.** Export everything — items with their photos, the program list and the loads — to a single JSON file, and import it again, either merged by id or replacing everything. A file from another app, a damaged file or a file from a newer app version is refused with a message, and nothing is changed.
 
-**Label scanner (optional).** Photograph a care label and Google's Gemini fills in the form. The result is a suggestion: scanned fields are marked, everything stays editable, and a low-confidence scan shows a warning. See [The AI label scanner](#the-ai-label-scanner).
+**Label scanner (optional).** Photograph a care label and Google's Gemini fills in the washing instructions; if the item already has a photo, the same request also suggests a name, category and color group. The result is a suggestion: scanned fields are marked, everything stays editable, and a low-confidence scan shows a warning. See [The AI label scanner](#the-ai-label-scanner).
 
 ### Your washing machine
 
@@ -86,7 +86,7 @@ Unit tests use Node's built-in test runner rather than a test framework, to avoi
 
 Everything runs client-side. Data lives in IndexedDB on the user's device, accessed through Dexie. There is no backend, no account and no authentication; the deployed site is a set of static files.
 
-The planner is deterministic: grouping, temperature and program choice are plain functions in `src/lib/planner.ts` with unit tests. It uses no AI, because these rules have a clear right answer and the user has to be able to see which item forces a load down to 30 °C. AI is used for one thing only: reading a photo of a care label.
+The planner is deterministic: grouping, temperature and program choice are plain functions in `src/lib/planner.ts` with unit tests. It uses no AI, because these rules have a clear right answer and the user has to be able to see which item forces a load down to 30 °C. AI is used for one thing only: the optional scan that suggests form values from a photo of the care label and, if there is one, the photo of the item.
 
 ## The AI label scanner
 

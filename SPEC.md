@@ -650,6 +650,9 @@ tumbleDryAllowed: boolean | null
 brand: string | null            // merk zoals op het label, null als er geen staat
 material: string | null
 notes: string | null            // overige labeltekst, letterlijk overgenomen
+category: enum | null           // uit de kledingfoto; CATEGORIES, bij twijfel other
+colorGroup: enum | null         // uit de kledingfoto; COLOR_GROUPS, bij twijfel null
+name: string | null             // uit de kledingfoto; kort Nederlands naamvoorstel
 confidence: enum                // high | medium | low
 ```
 
@@ -667,13 +670,41 @@ confidence: enum                // high | medium | low
   het label te zien is. Het model mag geen merk raden op grond van de stijl van het
   label of van het kledingstuk; alleen wat er letterlijk staat.
 
+**Twee foto's, één aanroep.** Naast de labelfoto gaat de foto van het kledingstuk
+mee, als het item er een heeft. Dat is de opgeslagen thumbnail van 320 px (§7.1), een
+origineel wordt nooit bewaard. De prompt zegt expliciet wat uit welke foto komt:
+
+- het waslabel (afbeelding 1) levert de wasinstructies: `maxTempC`, `fabricClass`,
+  `washSeparately`, `bleachAllowed`, `ironMaxDots`, `tumbleDryAllowed`, `brand`,
+  `material`, `notes`;
+- de kledingfoto (afbeelding 2) levert alleen `category`, `colorGroup` en `name`;
+- de wasinstructies worden nooit uit de kledingfoto afgeleid, en de categorie,
+  kleurgroep en naam nooit uit het label.
+
+Per veld uit de kledingfoto:
+
+- `category`: één van `CATEGORIES`, bij twijfel `other`. Niet gokken.
+- `colorGroup`: één van `COLOR_GROUPS`. De prompt zegt dat kleur op een foto
+  beïnvloed wordt door licht en witbalans, en dat bij twijfel tussen twee groepen
+  `null` met een lage `confidence` beter is dan een gok. Dit veld bepaalt bij welke
+  was het kledingstuk terechtkomt, dus een fout hier is duurder dan een leeg veld.
+- `name`: een kort, feitelijk voorstel van een paar woorden in het Nederlands, zoals
+  "Chino lichtblauw" of "Handdoek wit". Geen merknaam en geen verzonnen details.
+
+De labelfoto is verplicht, de kledingfoto optioneel. Zonder kledingfoto gaat de
+scan door met alleen het label, zegt de prompt dat de drie velden `null` moeten
+zijn, en negeert de app ze als ze toch terugkomen. Een scan met alleen een
+kledingfoto bestaat niet: zonder label zijn de wasinstructies niet te lezen, en dat
+is het doel van de scanner.
+
 ### 8.4 Gedrag in de interface
 
 De uitkomst is een **voorstel**, geen invoer. Vul het formulier vooraf in, markeer
 de ingevulde velden zichtbaar als afkomstig van de scan, en laat de gebruiker alles
 aanpassen voordat er opgeslagen wordt. Bij `confidence: low` een waarschuwing tonen.
 
-`colorGroup` wordt niet door de AI bepaald; zie fase 8.
+`colorGroup`, `category` en `name` komen, als er een kledingfoto is, uit dezelfde
+aanroep (§8.3). Ook dat zijn voorstellen.
 
 Invulling:
 
@@ -692,6 +723,15 @@ Invulling:
   worden.
 - Het merk wordt net als het materiaal alleen overgenomen als het na trimmen niet
   leeg is, en gemarkeerd als "uit scan".
+- `category` en `colorGroup` buiten het vocabulaire worden niet ingevuld en zetten de
+  confidence op `low`, net als de andere enums. `colorGroup: null` laat het veld leeg.
+- De voorgestelde naam wordt getrimd en vult het naamveld alleen als dat nog leeg
+  is. Een naam die de gebruiker al typte, blijft staan, ook bij opnieuw scannen.
+- Stelt de scan een categorie voor, dan volgt het verschoningsritme via de bestaande
+  standaardwaarden van de app (§4.5), zoals bij het zelf kiezen van de categorie.
+  `refreshIntervalDays` komt nooit van het model.
+- `category`, `colorGroup` en `name` tellen niet mee voor de vraag of de foto
+  leesbaar was. Alleen het label bepaalt of de scan gelukt is.
 - "Opnieuw scannen" met een nieuwe foto vervangt het voorstel.
 - Bij elk scanvoorstel staat klein welk model het heeft uitgelezen. Dit wordt niet
   bij het item opgeslagen.
@@ -725,17 +765,16 @@ Elke fase is afgerond als hij op de iPhone werkt. Niet vooruitbouwen.
 | 5 | Planner: groeperen, temperatuur, programmavertaling, waarschuwingen, lading afvinken | Een echte wasbeurt is met de app gedraaid |
 | 6 | Export en import, opslagstatus, persist-verzoek, installatiemelding | Back-up gemaakt en op de MacBook teruggezet |
 | 7 | AI-labelscanner | Een label gescand en correct overgenomen |
-| 8 | Optioneel: kleurgroep automatisch afleiden uit de itemfoto | — |
+| 8 | ~~Optioneel: kleurgroep automatisch afleiden uit de itemfoto~~ — opgelost in de labelscan (§8.3) | — |
 
 Fase 5 is het hart van de app. Fase 7 is een versnelling, geen voorwaarde.
 
 ### Over fase 8
 
-Kleurgroep kan op twee manieren: met dezelfde Gemini-aanroep op de itemfoto, of
-gratis en lokaal door de gemiddelde pixelkleur in `canvas` te berekenen en die naar
-een van de vier groepen af te bilden op basis van helderheid en verzadiging. De
-lokale variant kost geen quota en is een prettig afgebakend stukje logica. Beide
-leveren een voorstel dat de gebruiker kan overschrijven.
+Opgelost. Kleurgroep kon op twee manieren: met dezelfde Gemini-aanroep op de
+itemfoto, of lokaal door de gemiddelde pixelkleur in `canvas` naar een groep af te
+beelden. Het is de eerste geworden. De kledingfoto gaat mee in de labelscan en levert
+ook categorie en naam (§8.3), zonder extra request. De lokale variant is niet gebouwd.
 
 ---
 

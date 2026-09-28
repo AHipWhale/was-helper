@@ -805,3 +805,57 @@ wat blijft, en dat het niet ongedaan te maken is (harde regel 6). Tekst bij de k
 en in de bevestiging wijst naar "Back-up maken", die er direct boven staat. Na
 afloop volgt een melding, omdat een lege kast anders niet van een fout te
 onderscheiden is.
+
+### 2026-09-28 — Kledingfoto mee in de labelscan, in één aanroep
+
+De scan stuurt naast de labelfoto ook de foto van het kledingstuk mee, als het item
+er een heeft. Daaruit komen voorstellen voor `category`, `colorGroup` en `name`. Dit
+lost fase 8 (kleurgroep afleiden uit de itemfoto) op.
+
+**Waarom één aanroep met twee foto's.** Gemini verwerkt meerdere afbeeldingen in één
+request. Twee losse aanroepen zouden elke scan twee keer van de daglimiet laten
+kosten. Bij 500 per dag op Flash Lite en 20 op Flash (zie "Modelkeuze voor de
+labelscanner") is dat het verschil tussen een garderobe in één of in twee avonden
+invoeren. Eén aanroep betekent ook één antwoord met één `confidence`, en één plek
+waar het mis kan gaan.
+
+**Waarom de prompt zegt wat uit welke foto komt.** Zonder die afspraak kan het model
+een temperatuur "zien" aan de stof op de kledingfoto, of een categorie afleiden uit
+de tekst op het label. Beide zijn gokken die eruitzien als uitlezen. Het label levert
+de wasinstructies, de kledingfoto categorie, kleurgroep en naam, en de prompt
+verbiedt elke kruising. De labelfoto blijft verplicht: zonder label zijn de
+wasinstructies niet te lezen. Die zijn het doel van de scanner, dus een scan op
+alleen de kledingfoto bestaat niet. Zonder kledingfoto negeert de app de drie velden
+ook als het model ze toch invult, zodat er niets in het formulier komt wat niet
+gezien is.
+
+**Waarom `colorGroup` bij twijfel leeg blijft.** De kleurgroep bepaalt bij welke was
+een kledingstuk terechtkomt, en de planner mengt kleurgroepen nooit (§6.1). Een
+verkeerde kleurgroep is dus een verkeerde was, bijvoorbeeld een donker kledingstuk
+tussen de witte. Een leeg veld kost de gebruiker één tik, want het formulier vraagt
+er toch om. Kleur op een foto hangt ook af van licht en witbalans. Daarom zegt de
+prompt dat bij twijfel `null` met een lage `confidence` beter is dan een gok, en
+vult de app `null` niet in. Voor `category` is het omgekeerd: bij twijfel `other`,
+omdat een verkeerde categorie niets aan de was verandert. Hij bepaalt alleen het
+voorgestelde verschoningsritme, en dat is zelf ook een voorstel.
+
+**De naam vult alleen een leeg veld.** Een naam die de gebruiker al typte, is beter
+dan een voorstel. Bij opnieuw scannen van een bestaand item blijft de naam dus
+staan. Categorie en kleurgroep worden wel overschreven en gemarkeerd, zoals de
+andere scanvelden.
+
+**Het ritme komt uit de app, niet uit de AI.** Stelt de scan een categorie voor, dan
+volgt `refreshIntervalDays` via `suggestedRefreshInterval`, precies zoals bij het
+zelf kiezen van de categorie. Het model levert geen ritme.
+
+**De kledingfoto is de thumbnail van 320 px.** Het origineel wordt nooit bewaard
+(harde regel 4), en voor categorie en kleur is 320 px voldoende. Blijkt de
+kleurgroep in de praktijk vaak leeg of verkeerd, dan kan de kledingfoto op het
+moment van kiezen ook op een groter formaat naar de scan gaan, zonder hem zo op te
+slaan.
+
+**Botsing met CLAUDE.md, harde regel 3.** Die zegt dat AI "uitsluitend" gebruikt
+wordt voor het uitlezen van een foto van een waslabel. Met deze wijziging kijkt de
+scan ook naar de kledingfoto. De geest van de regel blijft staan (geen AI in de
+planner, AI levert alleen voorstellen), maar de formulering klopt niet meer. CLAUDE.md
+is niet aangepast, omdat de eigenaar daarover beslist.

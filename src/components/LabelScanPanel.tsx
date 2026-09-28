@@ -8,6 +8,9 @@ import type { ScanSuggestion } from '../lib/labelScan';
 
 interface Props {
   scanned: boolean;
+  // The item's own photo (the stored thumbnail). Optional: when present it
+  // goes along in the same request for category, color group and name.
+  itemPhoto?: ArrayBuffer;
   // `model` is the model that read this label; shown with the proposal only.
   onResult: (suggestion: ScanSuggestion, labelPhoto: ArrayBuffer, model: string) => void;
 }
@@ -15,7 +18,7 @@ interface Props {
 // "Label scannen" in the item form (SPEC.md §8.4). Renders nothing without an
 // API key: manual entry is the main path and no screen but Instellingen asks
 // for a key.
-export function LabelScanPanel({ scanned, onResult }: Props) {
+export function LabelScanPanel({ scanned, itemPhoto, onResult }: Props) {
   const hasKey = useLiveQuery(() => getApiKey().then((key) => key !== undefined));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -40,7 +43,7 @@ export function LabelScanPanel({ scanned, onResult }: Props) {
       }
       const key = await getApiKey();
       if (!key) return;
-      onResult(await scanLabel(key, model, jpeg), jpeg, model);
+      onResult(await scanLabel(key, model, jpeg, itemPhoto), jpeg, model);
     } catch (e) {
       const failure = e instanceof GeminiError ? e.failure : 'unexpected';
       // Only the failure kind is logged; never the key or the request.
@@ -58,6 +61,7 @@ export function LabelScanPanel({ scanned, onResult }: Props) {
     <div className="flex flex-col gap-2 rounded-xl border border-sky-200 bg-sky-50 p-4">
       <span className="text-sm font-semibold text-sky-900">{nl.scan.title}</span>
       {!scanned && <p className="text-sm text-sky-900">{nl.scan.hint}</p>}
+      <p className="text-sm text-sky-900">{itemPhoto ? nl.scan.withItemPhoto : nl.scan.withoutItemPhoto}</p>
       {busy ? (
         <p role="status" className="min-h-11 content-center text-sm font-medium text-sky-900">
           {nl.scan.scanning}

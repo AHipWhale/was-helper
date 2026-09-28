@@ -216,6 +216,9 @@ export const nl = {
   scan: {
     title: 'Label scannen',
     hint: 'Maak een foto van het waslabel. De app vult het formulier in; jij controleert het.',
+    withItemPhoto: 'De foto van het kledingstuk gaat mee, voor een voorstel voor naam, categorie en kleurgroep.',
+    withoutItemPhoto:
+      'Tip: voeg eerst hierboven een foto van het kledingstuk toe. Dan stelt de scan ook naam, categorie en kleurgroep voor.',
     takePhoto: 'Label fotograferen',
     choosePhoto: 'Uit bibliotheek',
     again: 'Opnieuw scannen',
