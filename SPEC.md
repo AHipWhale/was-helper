@@ -315,6 +315,10 @@ geen maximum. Er is nog niets op gebouwd; zie §11 over vulgewicht.
 
 1. **Kast** — lijst van alle items met thumbnail. Filteren op kleurgroep,
    categorie, vuil/schoon. Zoeken op naam. Tikken opent detail.
+   - Tikken op de foto vergroot hem schermvullend, met de naam eronder. Sluiten
+     kan door op de achtergrond te tikken, met de sluitknop of met Escape. Tikken op
+     de rest van de rij opent nog steeds het detailscherm. Een item zonder foto
+     heeft geen vergrootknop.
    - Sorteren: "Nieuwste eerst" (standaard, op `createdAt` aflopend, want tijdens het
      invoeren van een garderobe wil je zien wat je net hebt toegevoegd) of "Op naam"
      (alfabetisch).
@@ -785,6 +789,15 @@ Opgelost. Kleurgroep kon op twee manieren: met dezelfde Gemini-aanroep op de
 itemfoto, of lokaal door de gemiddelde pixelkleur in `canvas` naar een groep af te
 beelden. Het is de eerste geworden. De kledingfoto gaat mee in de labelscan en levert
 ook categorie en naam (§8.3), zonder extra request. De lokale variant is niet gebouwd.
+
+### Na het eerste gebruik
+
+De fasering hierboven is af. Na het invoeren van de echte kast zijn deze wijzigingen
+gedaan (zie `PLAN.md`), elk zo dat bestaande items blijven werken zonder opnieuw
+invoeren:
+
+1. **Foto vergroten in de kast** — tikken op de thumbnail toont de foto
+   schermvullend (§5). De opgeslagen foto blijft 320 px.
 
 ---
 

@@ -332,6 +332,10 @@ export const nl = {
     edit: 'Bewerken',
   },
 
+  photoViewer: {
+    close: 'Sluiten',
+  },
+
   closet: {
     title: 'Kast',
     add: 'Toevoegen',
@@ -351,6 +355,7 @@ export const nl = {
     dirty: 'In wasmand',
     toBasket: (name: string) => `${name} in de wasmand`,
     toCloset: (name: string) => `${name} terug naar de kast`,
+    enlargePhoto: (name: string) => `Foto van ${name} vergroten`,
     count: (n: number) => (n === 1 ? '1 item' : `${n} items`),
     notFound: 'Dit item bestaat niet meer.',
   },

@@ -1,7 +1,9 @@
+import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ChoiceChips } from '../components/ChoiceChips';
 import { ColorSwatch } from '../components/ColorSwatch';
 import { BackupReminder, InstallNotice } from '../components/Notices';
+import { PhotoViewer } from '../components/PhotoViewer';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Thumbnail } from '../components/Thumbnail';
 import { db } from '../db';
@@ -54,6 +56,8 @@ export function ClosetScreen() {
   const [filter, setFilter] = useFilter();
   const visible = items ? filterItems(items, filter) : [];
   const hasFilter = hasActiveFilter(filter);
+  const [enlarged, setEnlarged] = useState<TextileItem>();
+  const closeViewer = useCallback(() => setEnlarged(undefined), []);
 
   return (
     <>
@@ -165,12 +169,12 @@ export function ClosetScreen() {
                 {categoryLabels[group.category]}
                 <span className="font-normal text-slate-400">{nl.closet.count(group.items.length)}</span>
               </h2>
-              <ItemList items={group.items} />
+              <ItemList items={group.items} onEnlarge={setEnlarged} />
             </section>
           ))
         ) : (
           <div className="mt-3">
-            <ItemList items={visible} />
+            <ItemList items={visible} onEnlarge={setEnlarged} />
           </div>
         )}
       </main>
@@ -184,6 +188,8 @@ export function ClosetScreen() {
           <path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" d="M12 5v14M5 12h14" />
         </svg>
       </Link>
+
+      {enlarged?.photo && <PhotoViewer photo={enlarged.photo} name={enlarged.name} onClose={closeViewer} />}
     </>
   );
 }
@@ -193,23 +199,39 @@ const SORT_OPTIONS: { value: ItemSort; label: string }[] = [
   { value: 'name', label: nl.closet.sortName },
 ];
 
-function ItemList({ items }: { items: TextileItem[] }) {
+function ItemList({ items, onEnlarge }: { items: TextileItem[]; onEnlarge: (item: TextileItem) => void }) {
   if (items.length === 0) return null;
   return (
     <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl bg-white">
       {items.map((item) => (
-        <ItemRow key={item.id} item={item} />
+        <ItemRow key={item.id} item={item} onEnlarge={onEnlarge} />
       ))}
     </ul>
   );
 }
 
-function ItemRow({ item }: { item: TextileItem }) {
+// The photo is a button of its own, outside the link: a button inside a link
+// is invalid HTML and unpredictable on iOS. Tapping the photo enlarges it,
+// tapping the rest of the row opens the item.
+function ItemRow({ item, onEnlarge }: { item: TextileItem; onEnlarge: (item: TextileItem) => void }) {
   const temp = item.maxTempC === null ? nl.form.noMachine : `${item.maxTempC} °C`;
   return (
     <li className="flex items-center">
-      <Link to={`/items/${item.id}`} className="flex min-w-0 flex-1 items-center gap-3 p-3 active:bg-slate-50">
-        <Thumbnail photo={item.photo} className="size-14 shrink-0" />
+      {item.photo ? (
+        <button
+          type="button"
+          onClick={() => onEnlarge(item)}
+          aria-label={nl.closet.enlargePhoto(item.name)}
+          className="shrink-0 py-3 pl-3 active:opacity-70"
+        >
+          <Thumbnail photo={item.photo} className="size-14" />
+        </button>
+      ) : (
+        <div className="shrink-0 py-3 pl-3">
+          <Thumbnail photo={undefined} className="size-14" />
+        </div>
+      )}
+      <Link to={`/items/${item.id}`} className="flex min-w-0 flex-1 items-center self-stretch p-3 active:bg-slate-50">
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{item.name}</p>
           <p className="flex items-center gap-1.5 truncate text-sm text-slate-500">

@@ -859,3 +859,29 @@ wordt voor het uitlezen van een foto van een waslabel. Met deze wijziging kijkt 
 scan ook naar de kledingfoto. De geest van de regel blijft staan (geen AI in de
 planner, AI levert alleen voorstellen), maar de formulering klopt niet meer. CLAUDE.md
 is niet aangepast, omdat de eigenaar daarover beslist.
+
+### 2026-10-03 — Foto vergroten in de kast, en de foto blijft 320 px
+
+Na het invoeren van de echte kast wilde de eigenaar een foto in de kast kunnen
+vergroten. Tikken op de thumbnail toont hem nu schermvullend. Tikken op de rest van
+de rij opent zoals voorheen het detailscherm.
+
+**De foto is een eigen knop, naast de link.** De thumbnail zat binnen de `<Link>` van
+de rij. Een knop binnen een link is ongeldige HTML en gedraagt zich op iOS
+onvoorspelbaar: soms opent de link, soms de knop, soms allebei. De rij is daarom
+opnieuw ingedeeld. De fotoknop staat links en los, de link beslaat alleen nog het
+tekstblok (met `flex-1`, zodat de rest van de rij aantikbaar blijft), en de
+wasmandknop rechts is ongewijzigd. Een item zonder foto heeft geen fotoknop, alleen
+de lege thumbnail.
+
+**De vergroting is zacht, en dat is goed genoeg.** De opgeslagen foto is 320 px aan
+de langste zijde (zie "Foto's naar 320px, labelfoto's naar 1024px"). Schermvullend
+op een retinascherm is dat zichtbaar opgeschaald. Het doel is herkennen welk
+kledingstuk het is, en daarvoor volstaat het. De thumbnailgrootte is bewust niet
+verhoogd, vanwege het opslagquotum dat in die beslissing is doorgerekend, en omdat
+de hele bestaande kast dan opnieuw gefotografeerd zou moeten worden. Blijkt de
+scherpte in de praktijk te krap, dan is een tweede, grotere foto per item de
+oplossing. Dat is een eigen beslissing met eigen gevolgen voor het quotum.
+
+De vergroting is een eigen component (`PhotoViewer`) zonder nieuwe dependency, zodat
+de groepskaart uit stap 5 van PLAN.md hem kan hergebruiken.
