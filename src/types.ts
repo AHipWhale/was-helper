@@ -61,6 +61,10 @@ export interface TextileItem {
   // See wearsBeforeWash() in src/lib/laundryState.ts.
   wearsBeforeWash?: number;
 
+  // Copies of the same item share this value (src/lib/groups.ts). Every copy
+  // is its own record; the closet shows them as one card.
+  groupId?: string;
+
   createdAt: number;
   updatedAt: number;
 }
