@@ -354,6 +354,15 @@ geen maximum. Er is nog niets op gebouwd; zie §11 over vulgewicht.
 2. **Item toevoegen / bewerken** — foto maken of kiezen, naam, categorie,
    kleurgroep, temperatuur, programmaklasse, vlaggen, notities. Knop "Label scannen"
    die het AI-pad start (§8).
+   - **"Instellingen overnemen van…"** opent een doorzoekbare lijst van de andere
+     items. Na het kiezen vult het formulier categorie, merk, materiaal en de
+     wasinstructies (`maxTempC`, `fabricClass`, `washSeparately`, `bleachAllowed`,
+     `ironMaxDots`, `tumbleDryAllowed`) van dat item in. Naam, foto's, kleurgroep,
+     notities, toestand, verschoningsritme en `wearsBeforeWash` worden niet
+     overgenomen. Het is een voorstel: overgenomen velden zijn gemarkeerd
+     ("overgenomen"), alles blijft aanpasbaar, de lijst zegt vooraf wat er
+     overschreven wordt, en "Ongedaan maken" zet het formulier terug. Werkt ook bij
+     bewerken; het item zelf staat dan niet in de lijst.
 3. **Wasmand** — alle items met `isDirty: true` die nog niet in een geplande
    lading zitten. Knop "Ladingen samenstellen".
 4. **Ladingen** — resultaat van de planner: per lading de items, de temperatuur,
@@ -828,6 +837,8 @@ invoeren:
 3. **Sokken en ondergoed automatisch naar de wasmand** na één keer dragen, via het
    afgeleide `wearsBeforeWash` (§4.1). Per item aan te passen of uit te zetten.
    Exportschema naar versie 2 (§7.4).
+4. **Instellingen overnemen van een ander item** in het itemformulier (§5), voor
+   veel gelijke kledingstukken in verschillende prints.
 
 ---
 

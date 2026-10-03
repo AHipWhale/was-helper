@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { ChoiceChips, type Choice } from '../components/ChoiceChips';
 import { ColorSwatch } from '../components/ColorSwatch';
+import { CopyFromPanel } from '../components/CopyFromPanel';
 import { LabelScanPanel } from '../components/LabelScanPanel';
 import { blurOnEnter } from '../components/keyboard';
 import { PhotoInput } from '../components/PhotoInput';
@@ -14,6 +15,7 @@ import { requestPersistence } from '../storage';
 import { categoryLabels, colorGroupLabels, fabricClassLabels, modelName, nl } from '../i18n/nl';
 import { createItem, updateItem, type ItemFields } from '../items';
 import type { ScanSuggestion, ScannedFields } from '../lib/labelScan';
+import { COPIED_FIELDS, copySettings } from '../lib/copySettings';
 import { defaultWearsBeforeWash } from '../lib/laundryState';
 import { allowedRefreshInterval, allowsRefreshInterval, intervalAfterCategoryChange } from '../lib/refresh';
 import {
@@ -160,9 +162,15 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
   // picks one themselves.
   const [intervalTouched, setIntervalTouched] = useState(item !== undefined);
 
-  // SPEC.md §8.4: a scan is a proposal. Fields it filled are marked until the
-  // user changes them.
-  const [scannedFields, setScannedFields] = useState<ReadonlySet<string>>(new Set());
+  // SPEC.md §8.4: a scan is a proposal, and so is copying settings from
+  // another item. Fields they filled are marked with where they came from,
+  // until the user changes them.
+  const [marks, setMarks] = useState<ReadonlyMap<string, FieldMark>>(new Map());
+  // Copied from another item; `before` makes the copy undoable.
+  const [copy, setCopy] = useState<{
+    sourceName: string;
+    before: { form: FormState; marks: ReadonlyMap<string, FieldMark> };
+  }>();
   // `model` is shown with the proposal and never stored on the item.
   const [scan, setScan] = useState<{
     confidence: ScanSuggestion['confidence'];
@@ -173,14 +181,42 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-    setScannedFields((s) => {
-      if (!s.has(key)) return s;
-      const next = new Set(s);
+    setMarks((m) => {
+      if (!m.has(key)) return m;
+      const next = new Map(m);
       next.delete(key);
       return next;
     });
   };
-  const fromScan = (key: ScannableKey) => scannedFields.has(key);
+  const markOf = (key: ScannableKey | 'category') => marks.get(key);
+
+  // "Instellingen overnemen van…": overwrites the copied fields. The picker
+  // says so beforehand, and the result can be undone.
+  function applyCopy(source: TextileItem) {
+    const fields = copySettings(source);
+    setCopy({ sourceName: source.name, before: { form, marks } });
+    setForm((f) => ({
+      ...f,
+      ...fields,
+      brand: fields.brand ?? '',
+      material: fields.material ?? '',
+      // The category may change; the refresh rhythm follows the same app logic
+      // as choosing the category by hand. The source's rhythm is not copied.
+      refreshIntervalDays: intervalAfterCategoryChange(fields.category, f.refreshIntervalDays, intervalTouched),
+    }));
+    setMarks((m) => {
+      const next = new Map(m);
+      for (const key of COPIED_FIELDS) next.set(key, 'copy');
+      return next;
+    });
+  }
+
+  function undoCopy() {
+    if (!copy) return;
+    setForm(copy.before.form);
+    setMarks(copy.before.marks);
+    setCopy(undefined);
+  }
 
   function applyScan(suggestion: ScanSuggestion, labelPhoto: ArrayBuffer, model: string) {
     const { name, ...fields } = suggestion.fields;
@@ -203,7 +239,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
       labelPhoto: undefined,
     }));
     const filled = VISIBLE_SCAN_FIELDS.filter((key) => (key === 'name' ? applyName : key in fields));
-    setScannedFields(new Set(filled));
+    setMarks(new Map(filled.map((key) => [key, 'scan'])));
     setScan({ confidence: suggestion.confidence, labelPhoto, count: filled.length, model });
   }
   const missing = missingFields(form);
@@ -285,6 +321,21 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
 
         <LabelScanPanel scanned={scan !== undefined} itemPhoto={form.photo} onResult={applyScan} />
 
+        <CopyFromPanel excludeId={item?.id} onPick={applyCopy} />
+
+        {copy && (
+          <div role="status" className="flex flex-col gap-3 rounded-xl bg-white p-4 text-sm">
+            <p className="text-slate-700">{nl.copy.done(copy.sourceName)}</p>
+            <button
+              type="button"
+              onClick={undoCopy}
+              className="min-h-11 self-start rounded-lg bg-slate-100 px-4 font-semibold text-slate-800 active:bg-slate-200"
+            >
+              {nl.copy.undo}
+            </button>
+          </div>
+        )}
+
         {scan && (
           <div role="status" className="flex flex-col gap-3 rounded-xl bg-white p-4 text-sm">
             <p className="text-slate-700">
@@ -317,7 +368,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           </Field>
         )}
 
-        <Field label={nl.form.name} scanned={fromScan('name')}>
+        <Field label={nl.form.name} mark={markOf('name')}>
           <input
             value={form.name}
             onChange={(e) => set('name', e.target.value)}
@@ -328,7 +379,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.brand} scanned={fromScan('brand')}>
+        <Field label={nl.form.brand} mark={markOf('brand')}>
           <input
             value={form.brand}
             onChange={(e) => set('brand', e.target.value)}
@@ -337,7 +388,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.category} scanned={fromScan('category')}>
+        <Field label={nl.form.category} mark={markOf('category')}>
           <ChoiceChips
             label={nl.form.category}
             options={CATEGORIES.map((c) => ({ value: c, label: categoryLabels[c] }))}
@@ -346,7 +397,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.colorGroup} scanned={fromScan('colorGroup')}>
+        <Field label={nl.form.colorGroup} mark={markOf('colorGroup')}>
           <ChoiceChips
             label={nl.form.colorGroup}
             options={COLOR_GROUPS.map((c) => ({
@@ -363,7 +414,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.maxTemp} hint={nl.form.maxTempHint} scanned={fromScan('maxTempC')}>
+        <Field label={nl.form.maxTemp} hint={nl.form.maxTempHint} mark={markOf('maxTempC')}>
           <ChoiceChips
             label={nl.form.maxTemp}
             options={[
@@ -375,7 +426,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.fabricClass} hint={nl.form.fabricClassHint} scanned={fromScan('fabricClass')}>
+        <Field label={nl.form.fabricClass} hint={nl.form.fabricClassHint} mark={markOf('fabricClass')}>
           <ChoiceChips
             label={nl.form.fabricClass}
             options={FABRIC_CLASSES.map((c) => ({ value: c, label: fabricClassLabels[c] }))}
@@ -390,17 +441,17 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
             hint={nl.form.washSeparatelyHint}
             checked={form.washSeparately}
             onChange={(v) => set('washSeparately', v)}
-            scanned={fromScan('washSeparately')}
+            mark={markOf('washSeparately')}
           />
           <Toggle
             label={nl.form.bleachAllowed}
             checked={form.bleachAllowed}
             onChange={(v) => set('bleachAllowed', v)}
-            scanned={fromScan('bleachAllowed')}
+            mark={markOf('bleachAllowed')}
           />
         </div>
 
-        <Field label={nl.form.iron} scanned={fromScan('ironMaxDots')}>
+        <Field label={nl.form.iron} mark={markOf('ironMaxDots')}>
           <ChoiceChips
             label={nl.form.iron}
             options={IRON_OPTIONS}
@@ -487,7 +538,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           )}
         </Field>
 
-        <Field label={nl.form.material} scanned={fromScan('material')}>
+        <Field label={nl.form.material} mark={markOf('material')}>
           <input
             value={form.material}
             onChange={(e) => set('material', e.target.value)}
@@ -497,7 +548,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.notes} scanned={fromScan('notes')}>
+        <Field label={nl.form.notes} mark={markOf('notes')}>
           <textarea
             value={form.notes}
             onChange={(e) => set('notes', e.target.value)}
@@ -550,28 +601,33 @@ const IRON_OPTIONS: Choice<TextileItem['ironMaxDots']>[] = [
 
 const inputClass = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base';
 
-function ScanMark() {
+type FieldMark = 'scan' | 'copy';
+
+// Where a proposed value came from: the label scan or another item.
+function Mark({ kind }: { kind: FieldMark }) {
   return (
-    <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">{nl.scan.fromScan}</span>
+    <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">
+      {kind === 'scan' ? nl.scan.fromScan : nl.copy.fromCopy}
+    </span>
   );
 }
 
 function Field({
   label,
   hint,
-  scanned = false,
+  mark,
   children,
 }: {
   label: string;
   hint?: string;
-  scanned?: boolean;
+  mark?: FieldMark;
   children: ReactNode;
 }) {
   return (
-    <div className={`flex flex-col gap-2 ${scanned ? '-ml-3 border-l-4 border-sky-400 pl-2' : ''}`}>
+    <div className={`flex flex-col gap-2 ${mark ? '-ml-3 border-l-4 border-sky-400 pl-2' : ''}`}>
       <span className="flex items-center gap-2 text-sm font-semibold text-slate-700">
         {label}
-        {scanned && <ScanMark />}
+        {mark && <Mark kind={mark} />}
       </span>
       {children}
       {hint && <p className="text-sm text-slate-500">{hint}</p>}
@@ -584,16 +640,16 @@ function Toggle({
   hint,
   checked,
   onChange,
-  scanned = false,
+  mark,
 }: {
   label: string;
   hint?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  scanned?: boolean;
+  mark?: FieldMark;
 }) {
   return (
-    <label className={`flex cursor-pointer items-start gap-3 ${scanned ? '-ml-3 border-l-4 border-sky-400 pl-2' : ''}`}>
+    <label className={`flex cursor-pointer items-start gap-3 ${mark ? '-ml-3 border-l-4 border-sky-400 pl-2' : ''}`}>
       <input
         type="checkbox"
         checked={checked}
@@ -603,7 +659,7 @@ function Toggle({
       <span className="flex flex-col gap-1">
         <span className="flex items-center gap-2 font-medium">
           {label}
-          {scanned && <ScanMark />}
+          {mark && <Mark kind={mark} />}
         </span>
         {hint && <span className="text-sm text-slate-500">{hint}</span>}
       </span>

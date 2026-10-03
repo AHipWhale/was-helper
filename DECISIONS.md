@@ -953,3 +953,35 @@ dat "Terug naar kast" het terugdraait.
 `BACKUP_SCHEMA_VERSION` gaat van 1 naar 2. Een bestand met versie 1 importeert
 gewoon: het veld ontbreekt en dan geldt de categoriestandaard. Een `wearsBeforeWash`
 die geen geheel getal van 0 of meer is, maakt het bestand ongeldig.
+
+### 2026-10-03 — "Instellingen overnemen van…": welke velden wel en niet
+
+Bij veel onderbroeken van één merk in verschillende prints hoeven de wasinstructies
+niet steeds opnieuw ingevuld te worden. Het itemformulier heeft daarvoor
+"Instellingen overnemen van…": kies een bestaand item, en het formulier neemt een
+deel van de velden over.
+
+**Wel overgenomen:** `category`, `brand`, `material` en de wasinstructies
+(`maxTempC`, `fabricClass`, `washSeparately`, `bleachAllowed`, `ironMaxDots`,
+`tumbleDryAllowed`). Dat is wat bij hetzelfde kledingstuk in een andere print
+gelijk is. Een leeg merk of materiaal bij het bronitem maakt dat veld ook leeg.
+
+**Niet overgenomen:**
+
+- `name`, `photo`, `labelPhoto`: die beschrijven juist dit ene exemplaar;
+- `colorGroup`: de eigenaar noemt juist verschillende prints, en die kunnen in een
+  andere kleurgroep vallen. De kleurgroep bepaalt bij welke was een kledingstuk
+  terechtkomt, dus een verkeerde waarde is duurder dan een leeg veld. Dezelfde
+  redenering als bij de scan (zie "Kledingfoto mee in de labelscan");
+- `notes`: vrije tekst van het label of van de gebruiker, niet per se gelijk;
+- toestand (`isDirty`, `wearCount`, `lastWashedAt`, `createdAt`) en keuzes per item
+  (`refreshIntervalDays`, `wearsBeforeWash`, `groupId`). Wordt de categorie anders,
+  dan volgt het verschoningsritme dezelfde app-logica als bij zelf kiezen; het
+  ritme van het bronitem gaat niet mee.
+
+**Een voorstel, net als de scan.** Overgenomen velden krijgen de markering
+"overgenomen", naast "uit scan", via hetzelfde mechanisme in het formulier.
+Wijzigt de gebruiker een veld zelf, dan verdwijnt de markering. Overnemen
+overschrijft wat al ingevuld was. Daarom zegt de keuzelijst dat vooraf, en zet
+"Ongedaan maken" het formulier daarna terug zoals het was. Overnemen voegt het item
+niet toe aan een groep; dat is een andere handeling (stap 5 in PLAN.md).

@@ -213,6 +213,19 @@ export const nl = {
     },
   },
 
+  copy: {
+    title: 'Instellingen overnemen',
+    hint: 'Hetzelfde kledingstuk in een andere print of kleur? Neem de wasinstructies over van een item dat je al hebt.',
+    open: 'Instellingen overnemen van…',
+    pickerTitle: 'Overnemen van…',
+    overwriteWarning:
+      'Categorie, merk, materiaal en de wasinstructies in het formulier worden vervangen door die van het item dat je kiest. Naam, foto en kleurgroep blijven staan. Je kunt het daarna ongedaan maken.',
+    done: (name: string) =>
+      `Overgenomen van "${name}". Controleer de gemarkeerde velden; de kleurgroep kies je zelf.`,
+    undo: 'Ongedaan maken',
+    fromCopy: 'overgenomen',
+  },
+
   scan: {
     title: 'Label scannen',
     hint: 'Maak een foto van het waslabel. De app vult het formulier in; jij controleert het.',
