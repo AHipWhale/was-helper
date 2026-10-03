@@ -24,7 +24,9 @@ export const BACKUP_FORMAT = 'wasbeheer-export';
 // Raise this whenever the exported data model changes, and teach parseBackup
 // to read the older versions. A file with a higher version than the app knows
 // is refused rather than half understood.
-export const BACKUP_SCHEMA_VERSION = 1;
+// 1: the data model up to and including phase 7.
+// 2: items may have wearsBeforeWash. Optional, so version 1 files read as is.
+export const BACKUP_SCHEMA_VERSION = 2;
 
 export const BACKUP_REMINDER_DAYS = 30;
 
@@ -168,6 +170,13 @@ function record(value: unknown, where: string): Record<string, unknown> {
   return value;
 }
 
+// A whole number of wears, 0 meaning "never automatically".
+function optWearsBeforeWash(r: Record<string, unknown>, where: string): number | undefined {
+  const n = optNum(r, 'wearsBeforeWash', where);
+  if (n !== undefined && (!Number.isInteger(n) || n < 0)) invalid(`${where}.wearsBeforeWash`);
+  return n;
+}
+
 function readItem(value: unknown, index: number): TextileItem {
   const where = `items[${index}]`;
   const r = record(value, where);
@@ -191,6 +200,7 @@ function readItem(value: unknown, index: number): TextileItem {
     wearCount: num(r, 'wearCount', where),
     lastWashedAt: optNum(r, 'lastWashedAt', where),
     refreshIntervalDays: optNum(r, 'refreshIntervalDays', where),
+    wearsBeforeWash: optWearsBeforeWash(r, where),
     createdAt: num(r, 'createdAt', where),
     updatedAt: num(r, 'updatedAt', where),
   };

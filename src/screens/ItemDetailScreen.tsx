@@ -10,7 +10,7 @@ import { useLiveQuery } from '../hooks/useLiveQuery';
 import { useNow } from '../hooks/useNow';
 import { categoryLabels, colorGroupLabels, fabricClassLabels, nl } from '../i18n/nl';
 import { deleteItem, patchLaundry } from '../items';
-import { markWashed, markWorn, moveToBasket, moveToCloset } from '../lib/laundryState';
+import { markWashed, markWorn, moveToBasket, moveToCloset, wearsBeforeWash } from '../lib/laundryState';
 import { calendarDaysBetween, refreshStatus } from '../lib/refresh';
 import type { TextileItem } from '../types';
 import { RefreshLabel } from './RefreshScreen';
@@ -41,7 +41,17 @@ function ItemDetailLoader({ id }: { id: string }) {
 
 function ItemDetail({ item, onBack }: { item: TextileItem; onBack: () => void }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Set when "Gedragen" moved the item into the basket by itself, so it does
+  // not silently disappear from the closet.
+  const [autoBasket, setAutoBasket] = useState(false);
+  const threshold = wearsBeforeWash(item);
   const now = useNow();
+
+  async function worn() {
+    const patch = markWorn(item);
+    await patchLaundry(item.id, patch);
+    setAutoBasket(patch.isDirty === true);
+  }
   const refresh = refreshStatus(item, now);
   const temp = item.maxTempC === null ? nl.form.noMachine : `${item.maxTempC} °C`;
 
@@ -82,6 +92,7 @@ function ItemDetail({ item, onBack }: { item: TextileItem; onBack: () => void })
             {item.isDirty ? nl.laundry.inBasket : nl.laundry.inCloset}
           </p>
           <p className="text-slate-600">{nl.laundry.wearCount(item.wearCount)}</p>
+          {threshold !== undefined && <p className="text-sm text-slate-500">{nl.laundry.autoBasketRule(threshold)}</p>}
           {refresh ? (
             <RefreshLabel status={refresh} />
           ) : (
@@ -110,11 +121,16 @@ function ItemDetail({ item, onBack }: { item: TextileItem; onBack: () => void })
       </main>
 
       <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur">
+        {autoBasket && item.isDirty && (
+          <p role="status" className="mx-auto mb-3 max-w-lg rounded-lg bg-sky-50 p-3 text-sm text-sky-900">
+            {nl.laundry.autoBasketDone(item.wearCount)}
+          </p>
+        )}
         <div className="mx-auto grid max-w-lg grid-cols-2 gap-2">
           {item.isDirty ? (
             <ActionButton onClick={() => patchLaundry(item.id, moveToCloset())}>{nl.laundry.toCloset}</ActionButton>
           ) : (
-            <ActionButton onClick={() => patchLaundry(item.id, markWorn(item))}>{nl.laundry.worn}</ActionButton>
+            <ActionButton onClick={worn}>{nl.laundry.worn}</ActionButton>
           )}
           {item.isDirty ? (
             <ActionButton primary onClick={() => patchLaundry(item.id, markWashed(Date.now()))}>

@@ -267,3 +267,41 @@ test('without any export, counts from the oldest item; without items, never remi
   assert.equal(isBackupOverdue(undefined, now - 40 * DAY, now), true);
   assert.equal(isBackupOverdue(undefined, undefined, now), false);
 });
+
+// --- Schema version 2 -------------------------------------------------------------
+
+test('version 2 carries wearsBeforeWash, including 0 for "not automatic"', () => {
+  const back = roundTrip({
+    items: [item({ wearsBeforeWash: 3 }), item({ id: 'item-2', category: 'socks', wearsBeforeWash: 0 }), item({ id: 'item-3' })],
+    programs: [],
+    loads: [],
+  });
+  assert.equal(back.schemaVersion, 2);
+  assert.deepEqual(back.items.map((i) => i.wearsBeforeWash), [3, 0, undefined]);
+  assert.equal('wearsBeforeWash' in back.items[2], false);
+});
+
+test('a version 1 file still imports; a missing wearsBeforeWash means the category default', () => {
+  const v1 = JSON.parse(serializeBackup({ items: [item({ category: 'socks' })], programs: [program], loads: [load] }, NOW));
+  v1.schemaVersion = 1;
+  const r = parseBackup(JSON.stringify(v1));
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.equal(r.backup.schemaVersion, 1);
+  assert.equal(r.backup.items[0].wearsBeforeWash, undefined);
+  assert.equal(r.backup.items[0].category, 'socks');
+});
+
+test('version 3 is refused as newer', () => {
+  const file = JSON.parse(serializeBackup({ items: [], programs: [], loads: [] }, NOW));
+  file.schemaVersion = 3;
+  assert.deepEqual(parseBackup(JSON.stringify(file)), { ok: false, error: { kind: 'newerVersion', version: 3 } });
+});
+
+test('a wearsBeforeWash that is not a whole number of zero or more is refused', () => {
+  for (const bad of [-1, 1.5, '2']) {
+    const file = JSON.parse(serializeBackup({ items: [item()], programs: [], loads: [] }, NOW));
+    file.items[0].wearsBeforeWash = bad;
+    assert.equal(errorKind(JSON.stringify(file)), 'invalidData', String(bad));
+  }
+});

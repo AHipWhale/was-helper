@@ -84,10 +84,21 @@ interface TextileItem {
 
   refreshIntervalDays?: number; // zie §4.5
 
+  wearsBeforeWash?: number;     // zie hieronder
+
   createdAt: number;
   updatedAt: number;
 }
 ```
+
+**`wearsBeforeWash`** bepaalt bij welke draagbeurt een item vanzelf naar de wasmand
+gaat. Leeg betekent de standaard van de categorie: sokken en ondergoed na 1×, de
+andere categorieën niet automatisch. `0` betekent "niet automatisch", ook bij sokken
+en ondergoed. Een getal betekent: bij dat aantal draagbeurten. De standaard wordt
+afgeleid (`wearsBeforeWash()` in `src/lib/laundryState.ts`) en niet opgeslagen. Zo
+krijgen bestaande items het gedrag zonder migratie. "Gedragen" verplaatst een item
+alleen van de kast naar de wasmand, nooit andersom, en het detailscherm meldt het als
+dat gebeurt.
 
 ### 4.2 Over `washSeparately`
 
@@ -581,6 +592,9 @@ vervangen.
 ```
 
 - Bestandsnaam: `wasbeheer-backup-JJJJ-MM-DD.json`, in lokale tijd.
+- Schemaversies: **1** is het datamodel tot en met fase 7; **2** voegt het optionele
+  `wearsBeforeWash` op items toe. Een bestand met versie 1 importeert zonder
+  aanpassing: het veld ontbreekt en dan geldt de categoriestandaard.
 - **Niet in de export:** de `settings`-tabel (API-key, vlaggen, datum van de laatste
   export) en de referentiedata uit de handleiding (§4.6), die in de code staat.
 - `schemaVersion` gaat omhoog bij elke wijziging van het geëxporteerde datamodel.
@@ -811,6 +825,9 @@ invoeren:
    schermvullend (§5). De opgeslagen foto blijft 320 px.
 2. **Verschoningsritme alleen bij handdoeken en beddengoed** (§4.5). Ritmes op
    andere categorieën zijn bij het opstarten gewist, met een eenmalige melding.
+3. **Sokken en ondergoed automatisch naar de wasmand** na één keer dragen, via het
+   afgeleide `wearsBeforeWash` (§4.1). Per item aan te passen of uit te zetten.
+   Exportschema naar versie 2 (§7.4).
 
 ---
 

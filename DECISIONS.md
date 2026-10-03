@@ -919,3 +919,37 @@ verschoningsoverzicht verdwijnen.
 
 Een theedoek hoort volgens "Geen categorie voor theedoeken" als `towel` ingevoerd te
 zijn, en blijft dus ongemoeid.
+
+### 2026-10-03 — Automatisch naar de wasmand: afgeleid, niet gemigreerd
+
+Sokken en ondergoed gaan na één keer dragen vanzelf naar de wasmand. Per item is dat
+aan te passen met het nieuwe optionele veld `wearsBeforeWash`.
+
+**De standaard wordt afgeleid, niet opgeslagen.** `wearsBeforeWash()` in
+`src/lib/laundryState.ts` neemt de waarde van het item als die er is, en anders de
+standaard van de categorie (sokken en ondergoed 1, de rest geen). Daardoor krijgen
+de sokken en onderbroeken die de eigenaar al had ingevoerd het gedrag meteen, zonder
+dat er iets aan zijn data verandert. Hier is bewust níet het patroon van
+`refreshIntervalDays` gevolgd, dat bij het aanmaken een voorstel opslaat. Een
+opgeslagen standaard is op bestaande items alleen met een migratie te krijgen, en
+een latere wijziging van de standaard zou weer een migratie vragen. Een afgeleide
+standaard verandert overal tegelijk.
+
+**Leeg en "niet automatisch" zijn verschillende dingen.** Leeg betekent "gebruik de
+standaard". Wie de automaat uit wil zetten op een item dat hem via de categorie zou
+krijgen, kiest "Niet automatisch". Dat wordt opgeslagen als `0`. Een leeg veld
+daarvoor gebruiken zou die twee betekenissen door elkaar halen.
+
+**De beslissing zit in `markWorn`, niet in de interface.** `markWorn` blijft een
+pure functie die een `LaundryPatch` teruggeeft, en zet `isDirty` alleen van `false`
+naar `true`. Een item dat al in de wasmand ligt, blijft daar. Na `markWashed` staat
+`wearCount` weer op 0, dus de automaat werkt elke wascyclus opnieuw.
+
+**Het detailscherm meldt het.** Een item dat bij "Gedragen" vanzelf naar de wasmand
+gaat, verdwijnt anders verrassend uit de kast. De melding zegt wat er gebeurde en
+dat "Terug naar kast" het terugdraait.
+
+**Exportschema versie 2.** Dit is het eerste nieuwe veld in de export, dus
+`BACKUP_SCHEMA_VERSION` gaat van 1 naar 2. Een bestand met versie 1 importeert
+gewoon: het veld ontbreekt en dan geldt de categoriestandaard. Een `wearsBeforeWash`
+die geen geheel getal van 0 of meer is, maakt het bestand ongeldig.

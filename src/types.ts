@@ -55,6 +55,12 @@ export interface TextileItem {
 
   refreshIntervalDays?: number; // see SPEC.md §4.5
 
+  // At this wear count the item goes into the basket by itself.
+  // Absent: the category default (socks and underwear 1, others none).
+  // 0: never automatically, also for socks and underwear.
+  // See wearsBeforeWash() in src/lib/laundryState.ts.
+  wearsBeforeWash?: number;
+
   createdAt: number;
   updatedAt: number;
 }

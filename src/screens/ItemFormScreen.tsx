@@ -14,6 +14,7 @@ import { requestPersistence } from '../storage';
 import { categoryLabels, colorGroupLabels, fabricClassLabels, modelName, nl } from '../i18n/nl';
 import { createItem, updateItem, type ItemFields } from '../items';
 import type { ScanSuggestion, ScannedFields } from '../lib/labelScan';
+import { defaultWearsBeforeWash } from '../lib/laundryState';
 import { allowedRefreshInterval, allowsRefreshInterval, intervalAfterCategoryChange } from '../lib/refresh';
 import {
   CATEGORIES,
@@ -45,6 +46,8 @@ interface FormState {
   notes: string;
   labelPhoto?: ArrayBuffer;
   refreshIntervalDays?: number;
+  // undefined: category default; 0: never automatically; n: after n wears.
+  wearsBeforeWash?: number;
   // Local date as YYYY-MM-DD, as used by <input type="date">; '' = unknown.
   lastWashedDate: string;
 }
@@ -92,6 +95,7 @@ function toFormState(item: TextileItem): FormState {
     notes: item.notes ?? '',
     labelPhoto: item.labelPhoto,
     refreshIntervalDays: item.refreshIntervalDays,
+    wearsBeforeWash: item.wearsBeforeWash,
     lastWashedDate: toDateInput(item.lastWashedAt),
   };
 }
@@ -248,6 +252,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
       labelPhoto: form.labelPhoto,
       // Safety net: never store a rhythm on a category that may not have one.
       refreshIntervalDays: allowedRefreshInterval(category, form.refreshIntervalDays),
+      wearsBeforeWash: form.wearsBeforeWash,
       lastWashedAt,
     };
     setSaving(true);
@@ -450,6 +455,38 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           </Field>
         )}
 
+        <Field label={nl.form.autoBasket} hint={autoBasketHint(form.category)}>
+          <ChoiceChips
+            label={nl.form.autoBasket}
+            options={[
+              { value: undefined, label: nl.form.autoBasketDefault },
+              { value: 0, label: nl.form.autoBasketOff },
+              ...[1, 2, 3].map((n) => ({ value: n, label: nl.form.autoBasketAfter(n) })),
+            ]}
+            value={form.wearsBeforeWash}
+            onChange={(v) => set('wearsBeforeWash', v)}
+          />
+          {form.wearsBeforeWash !== undefined && form.wearsBeforeWash > 0 && (
+            <label className="flex items-center gap-2">
+              {nl.form.autoBasketAfterPrefix}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={30}
+                value={form.wearsBeforeWash}
+                onKeyDown={blurOnEnter}
+                onChange={(e) => {
+                  const n = Math.round(Number(e.target.value));
+                  if (n >= 1 && n <= 30) set('wearsBeforeWash', n);
+                }}
+                className={`${inputClass} w-20 text-center`}
+              />
+              {nl.form.autoBasketAfterSuffix}
+            </label>
+          )}
+        </Field>
+
         <Field label={nl.form.material} scanned={fromScan('material')}>
           <input
             value={form.material}
@@ -493,6 +530,15 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
 }
 
 const REFRESH_PRESETS = [4, 7, 14];
+
+// The category default shown under the field, so "Standaard" is not a guess.
+function autoBasketHint(category: Category | undefined): string {
+  if (!category) return nl.form.autoBasketHintNoCategory;
+  const n = defaultWearsBeforeWash(category);
+  return n === undefined
+    ? nl.form.autoBasketHintNone(categoryLabels[category])
+    : nl.form.autoBasketHintDefault(categoryLabels[category], n);
+}
 
 const IRON_OPTIONS: Choice<TextileItem['ironMaxDots']>[] = [
   { value: null, label: nl.form.ironUnknown },

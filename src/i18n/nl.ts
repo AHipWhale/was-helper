@@ -301,6 +301,10 @@ export const nl = {
     wearCount: (n: number) =>
       n === 0 ? 'Nog niet gedragen sinds de laatste wasbeurt' : `${n}× gedragen sinds de laatste wasbeurt`,
     wearCountShort: (n: number) => `${n}× gedragen`,
+    autoBasketRule: (n: number) =>
+      n === 1 ? 'Gaat na 1× dragen vanzelf naar de wasmand.' : `Gaat na ${n}× dragen vanzelf naar de wasmand.`,
+    autoBasketDone: (n: number) =>
+      `Na ${n}× dragen is dit vanzelf naar de wasmand gegaan. Toch nog schoon? Tik op "Terug naar kast".`,
     lastWashed: (days: number) => `Laatst gewassen ${daysAgo(days)}`,
     neverWashed: 'Nog geen wasbeurt vastgelegd',
   },
@@ -400,6 +404,17 @@ export const nl = {
     refreshDays: (n: number) => `${n} dagen`,
     refreshEvery: 'Elke',
     refreshEveryUnit: 'dagen',
+    autoBasket: 'Automatisch naar de wasmand',
+    autoBasketDefault: 'Standaard',
+    autoBasketOff: 'Niet automatisch',
+    autoBasketAfter: (n: number) => `Na ${n}×`,
+    autoBasketAfterPrefix: 'Na',
+    autoBasketAfterSuffix: 'keer dragen',
+    autoBasketHintNoCategory: 'Na hoeveel keer dragen gaat dit vanzelf naar de wasmand? Kies eerst een categorie om de standaard te zien.',
+    autoBasketHintDefault: (category: string, n: number) =>
+      `Standaard voor ${category}: na ${n}× dragen vanzelf naar de wasmand.`,
+    autoBasketHintNone: (category: string) =>
+      `Standaard voor ${category}: niet automatisch. Kies een aantal als je dat wel wilt.`,
     lastRefreshed: 'Laatst verschoond',
     lastRefreshedHint: 'Laat leeg als je het niet meer weet.',
     required: 'Nog in te vullen:',
