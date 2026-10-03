@@ -14,6 +14,10 @@ import { markWashed, markWorn, moveToBasket, moveToCloset, wearsBeforeWash } fro
 import { calendarDaysBetween, refreshStatus } from '../lib/refresh';
 import type { TextileItem } from '../types';
 import { RefreshLabel } from './RefreshScreen';
+import { CountStepper } from '../components/CountStepper';
+import { createCopies, groupMembers, takeOutOfGroup } from '../groups';
+import { formatBytes } from '../i18n/nl';
+import { MAX_COPIES_AT_ONCE, copyBytes } from '../lib/groups';
 
 export function ItemDetailScreen() {
   const { id = '' } = useParams();
@@ -104,6 +108,8 @@ function ItemDetail({ item, onBack }: { item: TextileItem; onBack: () => void })
           )}
         </section>
 
+        <GroupSection item={item} />
+
         {(item.material || item.notes) && (
           <section className="flex flex-col gap-1 rounded-xl bg-white p-4 text-sm text-slate-600">
             {item.material && <p>{item.material}</p>}
@@ -185,5 +191,96 @@ function ActionButton({
     >
       {children}
     </button>
+  );
+}
+
+// From this many copies at once the size of the photos is shown as a warning.
+const LARGE_COPY_COUNT = 10;
+
+// Group membership and "Kopie maken". Every copy is its own item with the same
+// groupId; the closet shows them as one card (src/lib/groups.ts).
+function GroupSection({ item }: { item: TextileItem }) {
+  // Reads the item fresh, so the count follows when a copy gives it a group.
+  const groupSize = useLiveQuery(async () => {
+    const fresh = await db.items.get(item.id);
+    return fresh?.groupId ? (await groupMembers(fresh.groupId)).length : 0;
+  });
+  const [count, setCount] = useState(1);
+  const [message, setMessage] = useState<string>();
+  const [groupId, setGroupId] = useState(item.groupId);
+  const size = formatBytes(copyBytes(item) * count);
+
+  async function copy() {
+    const id = await createCopies(item.id, count);
+    setGroupId(id);
+    setMessage(nl.groups.copied(count));
+    setCount(1);
+  }
+
+  async function takeOut() {
+    await takeOutOfGroup(item.id);
+    setGroupId(undefined);
+    setMessage(nl.groups.takenOut);
+  }
+
+  const inGroup = item.groupId !== undefined && (groupSize ?? 0) > 1;
+  return (
+    <section className="flex flex-col gap-3 rounded-xl bg-white p-4">
+      {inGroup && (
+        <div className="flex flex-col gap-2">
+          <p className="text-slate-700">{nl.groups.partOfGroup(groupSize ?? 0)}</p>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to={`/groups/${item.groupId}`}
+              className="flex min-h-11 items-center rounded-lg border border-sky-700 px-3 text-sm font-semibold text-sky-700 active:bg-sky-50"
+            >
+              {nl.groups.toGroup}
+            </Link>
+            <button
+              type="button"
+              onClick={() => void takeOut()}
+              className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 active:bg-slate-50"
+            >
+              {nl.groups.takeOut}
+            </button>
+          </div>
+          <p className="text-sm text-slate-500">{nl.groups.takeOutHint}</p>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <p className="font-semibold">{nl.groups.copyTitle}</p>
+        <p className="text-sm text-slate-500">{nl.groups.copyHint}</p>
+        <div className="flex items-center justify-between gap-3">
+          <CountStepper label={nl.groups.copyCount} value={count} min={1} max={MAX_COPIES_AT_ONCE} onChange={setCount} />
+          <button
+            type="button"
+            onClick={() => void copy()}
+            className="min-h-11 rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white active:bg-sky-800"
+          >
+            {nl.groups.copyButton(count)}
+          </button>
+        </div>
+        {copyBytes(item) > 0 &&
+          (count >= LARGE_COPY_COUNT ? (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              {nl.groups.copyLarge(count, size)}
+            </p>
+          ) : (
+            <p className="text-sm text-slate-500">{nl.groups.copySize(size)}</p>
+          ))}
+      </div>
+
+      {message && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-900">
+          <span>{message}</span>
+          {groupId && message !== nl.groups.takenOut && (
+            <Link to={`/groups/${groupId}`} className="font-semibold text-sky-700 underline">
+              {nl.groups.toGroup}
+            </Link>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

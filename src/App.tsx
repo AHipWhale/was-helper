@@ -3,6 +3,7 @@ import { TabLayout } from './components/TabBar';
 import { BasketScreen } from './screens/BasketScreen';
 import { ClosetScreen } from './screens/ClosetScreen';
 import { ItemDetailScreen } from './screens/ItemDetailScreen';
+import { GroupScreen } from './screens/GroupScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { ItemFormScreen } from './screens/ItemFormScreen';
 import { LoadsScreen } from './screens/LoadsScreen';
@@ -26,6 +27,7 @@ function App() {
         <Route path="/items/:id" element={<ItemDetailScreen />} />
         <Route path="/items/:id/edit" element={<ItemFormScreen />} />
         <Route path="/loads/history" element={<HistoryScreen />} />
+        <Route path="/groups/:groupId" element={<GroupScreen />} />
         <Route path="/settings/machine" element={<MachineScreen />} />
         <Route path="/settings/programs/new" element={<ProgramFormScreen />} />
         <Route path="/settings/programs/:id" element={<ProgramFormScreen />} />

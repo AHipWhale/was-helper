@@ -1,4 +1,9 @@
+import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { GroupRow } from '../components/GroupRow';
+import { PhotoViewer } from '../components/PhotoViewer';
+import { washItems } from '../groups';
+import { groupCopies } from '../lib/groups';
 import { ColorSwatch } from '../components/ColorSwatch';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Thumbnail } from '../components/Thumbnail';
@@ -26,6 +31,8 @@ export function BasketScreen() {
         a.name.localeCompare(b.name, 'nl', { sensitivity: 'base' }),
     );
   const loaded = items !== undefined && planned !== undefined;
+  const [enlarged, setEnlarged] = useState<TextileItem>();
+  const closeViewer = useCallback(() => setEnlarged(undefined), []);
 
   async function plan() {
     await planBasket();
@@ -66,13 +73,33 @@ export function BasketScreen() {
               {nl.basket.plan}
             </button>
             <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl bg-white">
-              {basket.map((item) => (
-                <BasketRow key={item.id} item={item} />
-              ))}
+              {groupCopies(basket, 'name').map((entry) =>
+                entry.kind === 'item' ? (
+                  <BasketRow key={entry.item.id} item={entry.item} />
+                ) : (
+                  <GroupRow
+                    key={entry.groupId}
+                    groupId={entry.groupId}
+                    members={entry.members}
+                    onEnlarge={setEnlarged}
+                    action={
+                      // The copies on this card, washed outside the planner.
+                      <button
+                        type="button"
+                        onClick={() => void washItems(entry.members.map((m) => m.id))}
+                        className="mr-3 min-h-11 shrink-0 rounded-lg bg-slate-100 px-3 text-sm font-semibold text-slate-800 active:bg-slate-200"
+                      >
+                        {nl.groups.washedAll(entry.members.length)}
+                      </button>
+                    }
+                  />
+                ),
+              )}
             </ul>
           </>
         )}
       </main>
+      {enlarged?.photo && <PhotoViewer photo={enlarged.photo} name={enlarged.name} onClose={closeViewer} />}
     </>
   );
 }

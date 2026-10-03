@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { ChoiceChips } from '../components/ChoiceChips';
 import { ColorSwatch } from '../components/ColorSwatch';
 import { BackupReminder, InstallNotice, RefreshClearedNotice } from '../components/Notices';
+import { GroupRow } from '../components/GroupRow';
 import { PhotoViewer } from '../components/PhotoViewer';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Thumbnail } from '../components/Thumbnail';
@@ -17,6 +18,7 @@ import {
   type ItemFilter,
   type ItemSort,
 } from '../lib/itemFilter';
+import { groupCopies } from '../lib/groups';
 import { moveToBasket, moveToCloset } from '../lib/laundryState';
 import { patchLaundry } from '../items';
 import { BasketIcon } from '../components/icons';
@@ -170,12 +172,12 @@ export function ClosetScreen() {
                 {categoryLabels[group.category]}
                 <span className="font-normal text-slate-400">{nl.closet.count(group.items.length)}</span>
               </h2>
-              <ItemList items={group.items} onEnlarge={setEnlarged} />
+              <ItemList items={group.items} sort={filter.sort} onEnlarge={setEnlarged} />
             </section>
           ))
         ) : (
           <div className="mt-3">
-            <ItemList items={visible} onEnlarge={setEnlarged} />
+            <ItemList items={visible} sort={filter.sort} onEnlarge={setEnlarged} />
           </div>
         )}
       </main>
@@ -200,13 +202,26 @@ const SORT_OPTIONS: { value: ItemSort; label: string }[] = [
   { value: 'name', label: nl.closet.sortName },
 ];
 
-function ItemList({ items, onEnlarge }: { items: TextileItem[]; onEnlarge: (item: TextileItem) => void }) {
+// Copies of the same item are shown as one card (src/lib/groups.ts).
+function ItemList({
+  items,
+  sort,
+  onEnlarge,
+}: {
+  items: TextileItem[];
+  sort: ItemSort;
+  onEnlarge: (item: TextileItem) => void;
+}) {
   if (items.length === 0) return null;
   return (
     <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl bg-white">
-      {items.map((item) => (
-        <ItemRow key={item.id} item={item} onEnlarge={onEnlarge} />
-      ))}
+      {groupCopies(items, sort).map((entry) =>
+        entry.kind === 'item' ? (
+          <ItemRow key={entry.item.id} item={entry.item} onEnlarge={onEnlarge} />
+        ) : (
+          <GroupRow key={entry.groupId} groupId={entry.groupId} members={entry.members} onEnlarge={onEnlarge} />
+        ),
+      )}
     </ul>
   );
 }
