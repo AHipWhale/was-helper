@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  REFRESH_CATEGORIES,
+  allowedRefreshInterval,
+  allowsRefreshInterval,
   calendarDaysBetween,
+  intervalAfterCategoryChange,
   isRefreshDue,
+  itemsWithDisallowedRefresh,
   refreshStatus,
   sortByRefreshUrgency,
   suggestedRefreshInterval,
 } from './refresh.ts';
+import { CATEGORIES } from '../types.ts';
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime();
 
@@ -85,4 +91,47 @@ test('sorting works when no item has a lastWashedAt', () => {
     ['Hoeslaken', 'unknown'],
     ['Sloop', 'unknown'],
   ]);
+});
+
+// --- Which categories may have a rhythm -----------------------------------------
+
+test('only towels and bedding may have a refresh rhythm', () => {
+  assert.deepEqual([...REFRESH_CATEGORIES], ['towel', 'bedding']);
+  assert.deepEqual(CATEGORIES.filter(allowsRefreshInterval), ['towel', 'bedding']);
+});
+
+test('a suggestion exists exactly for the allowed categories', () => {
+  for (const c of CATEGORIES) {
+    assert.equal(suggestedRefreshInterval(c) !== undefined, allowsRefreshInterval(c), c);
+  }
+});
+
+test('the safety net drops an interval outside the allowed categories', () => {
+  assert.equal(allowedRefreshInterval('towel', 4), 4);
+  assert.equal(allowedRefreshInterval('bedding', 14), 14);
+  assert.equal(allowedRefreshInterval('top', 7), undefined);
+  assert.equal(allowedRefreshInterval('socks', undefined), undefined);
+});
+
+test('switching to a category without a rhythm clears the interval', () => {
+  assert.equal(intervalAfterCategoryChange('top', 7, true), undefined);
+  assert.equal(intervalAfterCategoryChange('top', 7, false), undefined);
+});
+
+test('switching to an allowed category suggests for an untouched new item, keeps a chosen value otherwise', () => {
+  assert.equal(intervalAfterCategoryChange('bedding', undefined, false), 14);
+  assert.equal(intervalAfterCategoryChange('towel', 4, true), 4);
+  assert.equal(intervalAfterCategoryChange('towel', undefined, true), undefined);
+});
+
+test('the migration finds rhythms on other categories and leaves towels, including tea towels, alone', () => {
+  const items = [
+    { name: 'Theedoek', category: 'towel' as const, refreshIntervalDays: 4 },
+    { name: 'Hoeslaken', category: 'bedding' as const, refreshIntervalDays: 14 },
+    { name: 'Pyjama', category: 'top' as const, refreshIntervalDays: 7 },
+    { name: 'Badjas', category: 'other' as const, refreshIntervalDays: 10 },
+    { name: 'Shirt', category: 'top' as const },
+  ];
+  assert.deepEqual(itemsWithDisallowedRefresh(items).map((i) => i.name), ['Pyjama', 'Badjas']);
+  assert.deepEqual(itemsWithDisallowedRefresh(items.slice(0, 2)), []);
 });

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { lastExportAt } from '../backup';
+import { REFRESH_CLEARED_NOTICE } from '../migrations';
 import { db } from '../db';
 import { useLiveQuery } from '../hooks/useLiveQuery';
 import { useNow } from '../hooks/useNow';
-import { nl } from '../i18n/nl';
+import { joinNames, nl } from '../i18n/nl';
 import { isBackupOverdue } from '../lib/backup';
 import { isInstalled, isIos, readLocalFlag, writeLocalFlag } from '../storage';
 
@@ -58,6 +59,28 @@ export function BackupReminder() {
       >
         {nl.backup.reminderAction}
       </Link>
+    </div>
+  );
+}
+
+// Shown once after the migration that cleared refresh rhythms outside towels
+// and bedding, so the owner sees what changed. Gone after dismissing.
+export function RefreshClearedNotice() {
+  const names = useLiveQuery(async () => {
+    const value = (await db.settings.get(REFRESH_CLEARED_NOTICE))?.value;
+    return Array.isArray(value) ? (value as string[]) : [];
+  });
+  if (!names || names.length === 0) return null;
+  return (
+    <div role="status" className="flex flex-col gap-2 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+      <p>{nl.refresh.clearedNotice(names.length, joinNames(names))}</p>
+      <button
+        type="button"
+        onClick={() => void db.settings.delete(REFRESH_CLEARED_NOTICE)}
+        className="min-h-11 self-start rounded-lg bg-white px-4 font-semibold text-sky-800 active:bg-sky-100"
+      >
+        {nl.refresh.clearedNoticeDismiss}
+      </button>
     </div>
   );
 }

@@ -325,6 +325,11 @@ export const nl = {
     overdue: (days: number) => `${days} ${days === 1 ? 'dag' : 'dagen'} over tijd`,
     dueIn: (days: number) => (days === 1 ? 'Nog 1 dag' : `Nog ${days} dagen`),
     unknown: 'Wanneer voor het laatst verschoond?',
+    clearedNotice: (count: number, names: string) =>
+      `Een verschoningsritme kan nu alleen nog bij handdoeken en beddengoed. Daarom is het ritme gewist bij ${
+        count === 1 ? '1 item' : `${count} items`
+      }: ${names}. De rest van ${count === 1 ? 'dat item' : 'die items'} is niet veranderd.`,
+    clearedNoticeDismiss: 'Begrepen',
     setDate: 'Datum invullen',
   },
 
@@ -390,8 +395,7 @@ export const nl = {
     materialPlaceholder: 'Bijv. 98% katoen, 2% elastaan',
     notes: 'Notities',
     refreshInterval: 'Verschoningsritme',
-    refreshIntervalHint:
-      'Voor handdoeken, theedoeken en beddengoed: na hoeveel dagen wil je ze verschonen? Kleding laat je op "Geen".',
+    refreshIntervalHint: 'Na hoeveel dagen wil je dit verschonen? Een theedoek voer je in als handdoek.',
     refreshNone: 'Geen',
     refreshDays: (n: number) => `${n} dagen`,
     refreshEvery: 'Elke',

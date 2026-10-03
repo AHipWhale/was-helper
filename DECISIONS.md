@@ -885,3 +885,37 @@ oplossing. Dat is een eigen beslissing met eigen gevolgen voor het quotum.
 
 De vergroting is een eigen component (`PhotoViewer`) zonder nieuwe dependency, zodat
 de groepskaart uit stap 5 van PLAN.md hem kan hergebruiken.
+
+### 2026-10-03 — Verschoningsritme alleen bij handdoeken en beddengoed
+
+Een verschoningsritme kan nu alleen bij de categorieën in `REFRESH_CATEGORIES`
+(`towel` en `bedding`, in `src/lib/refresh.ts`). Daar staat het op één plek, zodat er
+later een categorie bij kan zonder te zoeken. `suggestedRefreshInterval` volgt die
+lijst.
+
+**Waarom ritmes buiten de lijst gewist worden.** De eigenaar had tijdens het testen
+ritmes op andere categorieën kunnen zetten. Na deze wijziging toont het formulier
+daar geen ritmeveld meer. Zo'n item zou in het verschoningsoverzicht blijven staan,
+met een ritme dat nergens meer te bewerken of uit te zetten is. Onzichtbare data
+die gedrag stuurt, is erger dan data die weg is. Daarom:
+
+- wist een migratie bij het opstarten (`clearDisallowedRefreshIntervals`) die ritmes
+  in één transactie. Ze is idempotent en doet niets als er niets te wissen is;
+- wist het formulier het ritme bij het wisselen naar een categorie zonder ritme, in
+  plaats van het onzichtbaar te bewaren;
+- maken het opslaan van een item en het terugzetten van een back-up een ritme
+  buiten de lijst altijd leeg (`allowedRefreshInterval`). Dat is het vangnet: een oud
+  exportbestand zou zulke ritmes anders terugbrengen.
+
+Alleen `refreshIntervalDays` wordt gewist. `lastWashedAt` blijft staan, want dat is
+ook gewoon de datum van de laatste wasbeurt.
+
+**Waarom een eenmalige melding.** Hoeveel items dit raakt, hangt af van de data op
+het apparaat van de eigenaar, en die is vanuit de code niet te zien. De migratie
+onthoudt daarom de namen van de items die ze aanpaste, en de kast toont die één keer
+("… is het ritme gewist bij 2 items: Badjas en Pyjama"), tot de eigenaar op
+"Begrepen" tikt. Zonder melding zou een item stilletjes uit het
+verschoningsoverzicht verdwijnen.
+
+Een theedoek hoort volgens "Geen categorie voor theedoeken" als `towel` ingevoerd te
+zijn, en blijft dus ongemoeid.

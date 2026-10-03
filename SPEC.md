@@ -214,7 +214,18 @@ De vuil/schoon-cyclus van §4.1 past daar slecht op. Wat je wilt weten is: *hoe 
 is het geleden dat ik dit verschoond heb, en is het weer tijd?*
 
 Daarvoor is `refreshIntervalDays`. Staat het veld ingevuld, dan doet het item mee in
-het verschoningsoverzicht (§5, scherm 6). Standaardvoorstellen bij het aanmaken:
+het verschoningsoverzicht (§5, scherm 6).
+
+**Alleen handdoeken en beddengoed.** Een ritme kan alleen bij de categorieën in
+`REFRESH_CATEGORIES` (`src/lib/refresh.ts`), nu `towel` en `bedding`. Een theedoek
+is een `towel`. Het formulier toont het veld alleen bij die categorieën. Wisselt de
+gebruiker naar een andere categorie, dan wordt het ritme gewist in plaats van
+onzichtbaar bewaard. Bij opslaan en bij het terugzetten van een back-up wordt een
+ritme buiten deze categorieën altijd leeggemaakt. Bij het opstarten wist een
+migratie zulke ritmes uit eerder ingevoerde data, en de kast meldt eenmalig bij
+welke items dat gebeurd is.
+
+Standaardvoorstellen bij het aanmaken:
 
 - Handdoek: 7 dagen
 - Beddengoed: 14 dagen
@@ -798,6 +809,8 @@ invoeren:
 
 1. **Foto vergroten in de kast** — tikken op de thumbnail toont de foto
    schermvullend (§5). De opgeslagen foto blijft 320 px.
+2. **Verschoningsritme alleen bij handdoeken en beddengoed** (§4.5). Ritmes op
+   andere categorieën zijn bij het opstarten gewist, met een eenmalige melding.
 
 ---
 

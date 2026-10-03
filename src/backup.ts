@@ -1,5 +1,6 @@
 import { db } from './db';
 import { backupFileName, cleanPlannedLoads, serializeBackup, type ParsedBackup } from './lib/backup';
+import { allowedRefreshInterval } from './lib/refresh';
 
 // Key in the settings table.
 const LAST_EXPORT_KEY = 'backup:lastExportAt';
@@ -34,7 +35,14 @@ export async function importBackup(backup: ParsedBackup, mode: ImportMode): Prom
     if (mode === 'replace') {
       await Promise.all([db.items.clear(), db.programs.clear(), db.loads.clear()]);
     }
-    await db.items.bulkPut(backup.items);
+    // Same safety net as the form: an older backup may carry a refresh rhythm
+    // on a category that may no longer have one.
+    await db.items.bulkPut(
+      backup.items.map((item) => ({
+        ...item,
+        refreshIntervalDays: allowedRefreshInterval(item.category, item.refreshIntervalDays),
+      })),
+    );
     await db.programs.bulkPut(backup.programs);
     await db.loads.bulkPut(backup.loads);
 

@@ -14,7 +14,7 @@ import { requestPersistence } from '../storage';
 import { categoryLabels, colorGroupLabels, fabricClassLabels, modelName, nl } from '../i18n/nl';
 import { createItem, updateItem, type ItemFields } from '../items';
 import type { ScanSuggestion, ScannedFields } from '../lib/labelScan';
-import { suggestedRefreshInterval } from '../lib/refresh';
+import { allowedRefreshInterval, allowsRefreshInterval, intervalAfterCategoryChange } from '../lib/refresh';
 import {
   CATEGORIES,
   COLOR_GROUPS,
@@ -192,8 +192,9 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
       notes: fields.notes ?? f.notes,
       // A suggested category brings its usual refresh rhythm, through the same
       // app logic as choosing the category by hand; never from the AI.
-      refreshIntervalDays:
-        fields.category && !intervalTouched ? suggestedRefreshInterval(fields.category) : f.refreshIntervalDays,
+      refreshIntervalDays: fields.category
+        ? intervalAfterCategoryChange(fields.category, f.refreshIntervalDays, intervalTouched)
+        : f.refreshIntervalDays,
       // A new scan replaces the label photo to keep, and starts unchecked.
       labelPhoto: undefined,
     }));
@@ -208,7 +209,7 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
     setForm((f) => ({
       ...f,
       category,
-      refreshIntervalDays: intervalTouched ? f.refreshIntervalDays : suggestedRefreshInterval(category),
+      refreshIntervalDays: intervalAfterCategoryChange(category, f.refreshIntervalDays, intervalTouched),
     }));
   }
 
@@ -245,7 +246,8 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
       material: optionalText(form.material),
       notes: optionalText(form.notes),
       labelPhoto: form.labelPhoto,
-      refreshIntervalDays: form.refreshIntervalDays,
+      // Safety net: never store a rhythm on a category that may not have one.
+      refreshIntervalDays: allowedRefreshInterval(category, form.refreshIntervalDays),
       lastWashedAt,
     };
     setSaving(true);
@@ -402,36 +404,39 @@ function ItemForm({ item, onDone }: { item?: TextileItem; onDone: () => void }) 
           />
         </Field>
 
-        <Field label={nl.form.refreshInterval} hint={nl.form.refreshIntervalHint}>
-          <ChoiceChips
-            label={nl.form.refreshInterval}
-            options={[
-              { value: undefined, label: nl.form.refreshNone },
-              ...REFRESH_PRESETS.map((d) => ({ value: d, label: nl.form.refreshDays(d) })),
-            ]}
-            value={form.refreshIntervalDays}
-            onChange={setRefreshInterval}
-          />
-          {form.refreshIntervalDays !== undefined && (
-            <label className="flex items-center gap-2">
-              {nl.form.refreshEvery}
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={365}
-                onKeyDown={blurOnEnter}
-                value={form.refreshIntervalDays}
-                onChange={(e) => {
-                  const days = Math.round(Number(e.target.value));
-                  if (days >= 1 && days <= 365) setRefreshInterval(days);
-                }}
-                className={`${inputClass} w-20 text-center`}
-              />
-              {nl.form.refreshEveryUnit}
-            </label>
-          )}
-        </Field>
+        {/* Only towels and bedding have a refresh rhythm (REFRESH_CATEGORIES). */}
+        {form.category && allowsRefreshInterval(form.category) && (
+          <Field label={nl.form.refreshInterval} hint={nl.form.refreshIntervalHint}>
+            <ChoiceChips
+              label={nl.form.refreshInterval}
+              options={[
+                { value: undefined, label: nl.form.refreshNone },
+                ...REFRESH_PRESETS.map((d) => ({ value: d, label: nl.form.refreshDays(d) })),
+              ]}
+              value={form.refreshIntervalDays}
+              onChange={setRefreshInterval}
+            />
+            {form.refreshIntervalDays !== undefined && (
+              <label className="flex items-center gap-2">
+                {nl.form.refreshEvery}
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={365}
+                  onKeyDown={blurOnEnter}
+                  value={form.refreshIntervalDays}
+                  onChange={(e) => {
+                    const days = Math.round(Number(e.target.value));
+                    if (days >= 1 && days <= 365) setRefreshInterval(days);
+                  }}
+                  className={`${inputClass} w-20 text-center`}
+                />
+                {nl.form.refreshEveryUnit}
+              </label>
+            )}
+          </Field>
+        )}
 
         {form.refreshIntervalDays !== undefined && (
           <Field label={nl.form.lastRefreshed} hint={nl.form.lastRefreshedHint}>

@@ -2,12 +2,47 @@ import type { Category, TextileItem } from '../types.ts';
 
 // Refresh rhythm for towels and bedding, see SPEC.md §4.5.
 
-// Suggested interval when an item is created. A tea towel (4 days) has no
-// category of its own; the form offers 4 days as a quick pick instead.
+// The only categories that may have a refresh rhythm. To allow another
+// category, add it here (and a suggestion below if it should get one).
+export const REFRESH_CATEGORIES = ['towel', 'bedding'] as const satisfies readonly Category[];
+
+export function allowsRefreshInterval(category: Category): boolean {
+  return (REFRESH_CATEGORIES as readonly Category[]).includes(category);
+}
+
+// Suggested interval when an item gets one of the REFRESH_CATEGORIES. A tea
+// towel (4 days) has no category of its own; it is a towel, and the form
+// offers 4 days as a quick pick.
+const SUGGESTED_DAYS: Record<(typeof REFRESH_CATEGORIES)[number], number> = { towel: 7, bedding: 14 };
+
 export function suggestedRefreshInterval(category: Category): number | undefined {
-  if (category === 'towel') return 7;
-  if (category === 'bedding') return 14;
-  return undefined;
+  return allowsRefreshInterval(category) ? SUGGESTED_DAYS[category as keyof typeof SUGGESTED_DAYS] : undefined;
+}
+
+// The interval an item of this category may keep: none outside the
+// REFRESH_CATEGORIES. The safety net for every write, not only the form.
+export function allowedRefreshInterval(category: Category, interval: number | undefined): number | undefined {
+  return allowsRefreshInterval(category) ? interval : undefined;
+}
+
+// The interval in the form after the category changes. A category without a
+// rhythm clears it rather than keeping it invisibly. A new item that the user
+// has not given an interval yet gets the category's suggestion.
+export function intervalAfterCategoryChange(
+  category: Category,
+  current: number | undefined,
+  touchedByUser: boolean,
+): number | undefined {
+  if (!allowsRefreshInterval(category)) return undefined;
+  return touchedByUser ? current : suggestedRefreshInterval(category);
+}
+
+// Items that have a refresh rhythm their category may not have. Found by the
+// startup migration that clears them.
+export function itemsWithDisallowedRefresh<T extends Pick<TextileItem, 'category' | 'refreshIntervalDays'>>(
+  items: readonly T[],
+): T[] {
+  return items.filter((i) => i.refreshIntervalDays !== undefined && !allowsRefreshInterval(i.category));
 }
 
 // Whole calendar days between two moments in local time. Counting calendar days
