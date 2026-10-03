@@ -80,7 +80,10 @@ function Picker({
           </button>
         </div>
       </div>
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)]">
+      {/* min-h-0: a flex item cannot shrink below its content by default
+          (min-height: auto), so without it this container grows with the list
+          instead of scrolling. */}
+      <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)]">
         <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{nl.copy.overwriteWarning}</p>
         <input
           type="search"
@@ -93,7 +96,10 @@ function Picker({
         {candidates.length === 0 ? (
           <p className="pt-6 text-center text-slate-500">{nl.closet.noMatches}</p>
         ) : (
-          <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl bg-white">
+          // shrink-0: inside the scrolling column the list must keep its full
+          // height. overflow-hidden (for the rounded corners) would otherwise let
+          // it shrink to the space left and clip the items instead of scrolling.
+          <ul className="shrink-0 divide-y divide-slate-200 overflow-hidden rounded-xl bg-white">
             {candidates.map((item) => (
               <li key={item.id}>
                 <button
