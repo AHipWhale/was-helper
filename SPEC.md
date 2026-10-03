@@ -85,6 +85,7 @@ interface TextileItem {
   refreshIntervalDays?: number; // zie §4.5
 
   wearsBeforeWash?: number;     // zie hieronder
+  groupId?: string;             // exemplaren van hetzelfde kledingstuk, zie hieronder
 
   createdAt: number;
   updatedAt: number;
@@ -99,6 +100,13 @@ afgeleid (`wearsBeforeWash()` in `src/lib/laundryState.ts`) en niet opgeslagen. 
 krijgen bestaande items het gedrag zonder migratie. "Gedragen" verplaatst een item
 alleen van de kast naar de wasmand, nooit andersom, en het detailscherm meldt het als
 dat gebeurt.
+
+**`groupId`**: meerdere gelijke exemplaren (acht witte sokken) zijn elk een eigen
+item met dezelfde `groupId`. Er is bewust geen aantalveld. De planner, de wasmand,
+de ladingen, de geschiedenis en de export werken met losse exemplaren. Alleen de kast
+en de wasmand tonen een groep als één kaart (§5). Een groep bestaat zolang minstens
+twee items dezelfde `groupId` hebben; één overgebleven exemplaar verschijnt als
+gewoon item. Geen index, groeperen gebeurt in het geheugen.
 
 ### 4.2 Over `washSeparately`
 
@@ -337,6 +345,13 @@ geen maximum. Er is nog niets op gebouwd; zie §11 over vulgewicht.
 
 1. **Kast** — lijst van alle items met thumbnail. Filteren op kleurgroep,
    categorie, vuil/schoon. Zoeken op naam. Tikken opent detail.
+   - Gelijke exemplaren (zelfde `groupId`) staan als één kaart: "Witte sok ×8", met
+     de gedeelde kleurgroep, categorie en temperatuur, en hoeveel er in de wasmand
+     liggen en gedragen zijn. Verschillen de exemplaren in wasinstellingen, dan
+     toont de kaart "Instellingen verschillen per exemplaar" in plaats van een
+     gedeelde waarde. Foto en naam zijn die van het oudste exemplaar. Een groep
+     staat op de plek van zijn oudste exemplaar bij "Op naam" en van zijn nieuwste
+     bij "Nieuwste eerst". Tikken op de kaart opent het groepsscherm.
    - Tikken op de foto vergroot hem schermvullend, met de naam eronder. Sluiten
      kan door op de achtergrond te tikken, met de sluitknop of met Escape. Tikken op
      de rest van de rij opent nog steeds het detailscherm. Een item zonder foto
@@ -364,7 +379,27 @@ geen maximum. Er is nog niets op gebouwd; zie §11 over vulgewicht.
      overschreven wordt, en "Ongedaan maken" zet het formulier terug. Werkt ook bij
      bewerken; het item zelf staat dan niet in de lijst.
 3. **Wasmand** — alle items met `isDirty: true` die nog niet in een geplande
-   lading zitten. Knop "Ladingen samenstellen".
+   lading zitten. Knop "Ladingen samenstellen". Gelijke exemplaren staan als één
+   kaart, met een knop "n gewassen" voor de exemplaren op die kaart.
+   - **Groep** (subscherm, `/groups/:groupId`) — de acties op een groep en de losse
+     exemplaren. Eén tik werkt op één exemplaar, en welk exemplaar is
+     deterministisch (`src/lib/groups.ts`):
+     - "Gedragen": het schone exemplaar met de laagste draagteller, bij gelijke
+       stand het oudste. Het kan daardoor meteen naar de wasmand gaan (§4.1);
+     - "Naar de wasmand" met een aantal: zoveel schone exemplaren, in dezelfde
+       volgorde;
+     - "Terug naar de kast" met een aantal: vuile exemplaren die niet in een
+       geplande lading zitten, oudste eerst.
+
+     Onder de acties staan de losse exemplaren; tikken opent het detailscherm van
+     dat ene exemplaar.
+   - Op het **detailscherm** van een item: "Kopie maken" met een aantal (1 tot 20).
+     Een kopie neemt alles over behalve de toestand (schoon, draagteller 0, geen
+     wasdatum, eigen id en aanmaaktijd); de foto's worden als bytes meegekopieerd.
+     Heeft het item nog geen groep, dan ontstaat die bij de eerste kopie. Vanaf 10
+     kopieën in één keer staat er een waarschuwing met de opslag die de foto's
+     kosten. Een exemplaar in een groep heeft "Naar de groep" en "Uit de groep
+     halen".
 4. **Ladingen** — resultaat van de planner: per lading de items, de temperatuur,
    het aanbevolen programma en eventuele waarschuwingen. Per lading een knop
    "Gewassen" die de items op schoon zet. Per item een knop om het terug naar de
@@ -602,8 +637,9 @@ vervangen.
 
 - Bestandsnaam: `wasbeheer-backup-JJJJ-MM-DD.json`, in lokale tijd.
 - Schemaversies: **1** is het datamodel tot en met fase 7; **2** voegt het optionele
-  `wearsBeforeWash` op items toe. Een bestand met versie 1 importeert zonder
-  aanpassing: het veld ontbreekt en dan geldt de categoriestandaard.
+  `wearsBeforeWash` op items toe; **3** voegt het optionele `groupId` toe. Bestanden
+  met versie 1 en 2 importeren zonder aanpassing: ontbreekt een veld, dan geldt de
+  standaard (categoriestandaard, geen groep).
 - **Niet in de export:** de `settings`-tabel (API-key, vlaggen, datum van de laatste
   export) en de referentiedata uit de handleiding (§4.6), die in de code staat.
 - `schemaVersion` gaat omhoog bij elke wijziging van het geëxporteerde datamodel.
@@ -839,6 +875,9 @@ invoeren:
    Exportschema naar versie 2 (§7.4).
 4. **Instellingen overnemen van een ander item** in het itemformulier (§5), voor
    veel gelijke kledingstukken in verschillende prints.
+5. **Meerdere exemplaren van hetzelfde item** — kopieën met een gedeelde `groupId`,
+   als één kaart in de kast en de wasmand, met een groepsscherm (§4.1, §5).
+   Exportschema naar versie 3 (§7.4).
 
 ---
 

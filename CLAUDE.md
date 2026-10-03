@@ -45,6 +45,9 @@ onderhoud dat de eigenaar er niet bij wil.
 8. **De origin wordt gedeeld met andere GitHub Pages-projecten.** Zie SPEC §10.2.
    De Dexie-database heet `wasbeheer-db`, alles in localStorage krijgt het prefix
    `wasbeheer:`. Nooit generieke sleutelnamen gebruiken.
+9. **De planner en de ladingen werken met losse exemplaren, nooit met aantallen.**
+   Acht gelijke sokken zijn acht items met dezelfde `groupId`. Groeperen is alleen
+   weergave in de kast en de wasmand. Voeg geen aantalveld toe. Zie DECISIONS.md.
 
 ## Deployment
 

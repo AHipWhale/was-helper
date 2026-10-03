@@ -985,3 +985,54 @@ Wijzigt de gebruiker een veld zelf, dan verdwijnt de markering. Overnemen
 overschrijft wat al ingevuld was. Daarom zegt de keuzelijst dat vooraf, en zet
 "Ongedaan maken" het formulier daarna terug zoals het was. Overnemen voegt het item
 niet toe aan een groep; dat is een andere handeling (stap 5 in PLAN.md).
+
+### 2026-10-03 — Meerdere exemplaren: kopieën met een groep, geen aantalveld
+
+De eigenaar heeft veel identieke witte sokken en wil die niet als twintig losse regels
+in de kast. Hij wil ook kunnen aangeven hoeveel ervan gedragen zijn. Zijn eigen
+voorstel was een aantalveld (`quantity`). Dat is niet gedaan.
+
+**Waarom geen aantalveld.** `WashLoad.itemIds` is een lijst met id's. Met een
+aantalveld kan één item gedeeltelijk vuil zijn: drie van de acht sokken. Dan moet een
+lading niet "item X" maar "3 van item X" kunnen bevatten. Dat raakt `planLoads`,
+`splitLoad`, `returnToBasket`, `completeLoad`, de geschiedenis, de export en de
+regels voor geplande ladingen. Het zou de duurste wijziging in de app zijn geweest,
+met het grootste risico voor de bestaande data van de eigenaar.
+
+**Wat in plaats daarvan.** Eén record per fysiek exemplaar, en groeperen in de
+weergave. Acht sokken zijn acht items met dezelfde `groupId`; de kast toont één
+kaart "Witte sok ×8". De planner, de wasmand, de ladingen, de geschiedenis en de
+export blijven precies zoals ze waren. Drie vuile sokken zijn gewoon drie vuile
+items, en dat klopt: het zijn drie fysieke dingen die in de trommel gaan. De ladingen
+en de geschiedenis tonen daarom ook losse exemplaren, één regel per stuk. Dit staat
+nu ook als harde regel 9 in CLAUDE.md, zodat het aantalveld niet terugkomt.
+
+**Kopiëren.** "Kopie maken" op het detailscherm maakt 1 tot 20 kopieën in één
+transactie. Een kopie neemt alles over behalve de toestand. De foto's gaan mee als
+bytes: een thumbnail is enkele tientallen KB, dus acht sokken passen ruim binnen het
+budget uit "Foto's naar 320px". Vanaf 10 kopieën in één keer waarschuwt de app met de
+opslag die het kost. Heeft het bronitem nog geen groep, dan krijgt het er een, en
+zijn kopieën dezelfde.
+
+**Eén tik is één exemplaar, en welk is vast.** Je draagt één paar sokken. "Gedragen"
+werkt op het schone exemplaar met de laagste draagteller, en bij gelijke stand het
+oudste. Zo slijten de sokken gelijkmatig, en is de keuze herhaalbaar en testbaar
+(`pickForWear` en de andere pick-functies in `src/lib/groups.ts`). "Terug naar de
+kast" slaat exemplaren in een geplande lading over: die horen bij de lading tot ze
+gewassen zijn. "Gewassen" op een groepskaart in de wasmand werkt wel op alle
+exemplaren van die kaart. Dat is een stapel sokken die buiten de planner om
+gewassen is, geen draagbeurt.
+
+**De kaart mag niet liegen.** Verschillen de exemplaren in kleurgroep, categorie,
+temperatuur, stofklasse of "apart wassen", dan toont de kaart geen gedeelde waarde
+maar "Instellingen verschillen per exemplaar". De planner gebruikt per item de eigen
+waarden, dus wassen blijft correct. Een groep staat op de plek van zijn oudste
+exemplaar bij "Op naam" en van zijn nieuwste bij "Nieuwste eerst", zodat hij niet
+door de lijst springt zodra er een kopie bijkomt.
+
+**Exportschema versie 3, niet 2.** PLAN.md wilde beide nieuwe velden
+(`wearsBeforeWash` en `groupId`) onder één verhoging naar versie 2. Maar versie 2 was
+al live sinds stap 3, en de eigenaar kan al een v2-export hebben. Zou `groupId` ook
+onder v2 vallen, dan bestaan er twee v2-formaten. Een app die alleen het eerste kent,
+zou de groepen dan stil laten vallen in plaats van het bestand te weigeren. Daarom
+versie 3. Versies 1 en 2 importeren gewoon.
