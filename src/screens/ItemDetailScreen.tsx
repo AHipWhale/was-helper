@@ -17,6 +17,12 @@ import { RefreshLabel } from './RefreshScreen';
 
 export function ItemDetailScreen() {
   const { id = '' } = useParams();
+  // Keyed by id: the live query subscribes once, so going from one item
+  // straight to another must mount a fresh screen.
+  return <ItemDetailLoader key={id} id={id} />;
+}
+
+function ItemDetailLoader({ id }: { id: string }) {
   const goBack = useGoBack();
   // undefined = loading, null = not found
   const item = useLiveQuery(() => db.items.get(id).then((i) => i ?? null));
