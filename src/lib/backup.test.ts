@@ -270,13 +270,13 @@ test('without any export, counts from the oldest item; without items, never remi
 
 // --- Schema version 2 -------------------------------------------------------------
 
-test('version 2 carries wearsBeforeWash, including 0 for "not automatic"', () => {
+test('the current version carries wearsBeforeWash, including 0 for "not automatic"', () => {
   const back = roundTrip({
     items: [item({ wearsBeforeWash: 3 }), item({ id: 'item-2', category: 'socks', wearsBeforeWash: 0 }), item({ id: 'item-3' })],
     programs: [],
     loads: [],
   });
-  assert.equal(back.schemaVersion, 2);
+  assert.equal(back.schemaVersion, 3);
   assert.deepEqual(back.items.map((i) => i.wearsBeforeWash), [3, 0, undefined]);
   assert.equal('wearsBeforeWash' in back.items[2], false);
 });
@@ -292,10 +292,34 @@ test('a version 1 file still imports; a missing wearsBeforeWash means the catego
   assert.equal(r.backup.items[0].category, 'socks');
 });
 
-test('version 3 is refused as newer', () => {
+test('version 4 is refused as newer', () => {
   const file = JSON.parse(serializeBackup({ items: [], programs: [], loads: [] }, NOW));
-  file.schemaVersion = 3;
-  assert.deepEqual(parseBackup(JSON.stringify(file)), { ok: false, error: { kind: 'newerVersion', version: 3 } });
+  file.schemaVersion = 4;
+  assert.deepEqual(parseBackup(JSON.stringify(file)), { ok: false, error: { kind: 'newerVersion', version: 4 } });
+});
+
+test('version 3 carries groupId; copies keep their group after a round trip', () => {
+  const back = roundTrip({
+    items: [item({ id: 's1', groupId: 'g' }), item({ id: 's2', groupId: 'g' }), item({ id: 'x' })],
+    programs: [],
+    loads: [],
+  });
+  assert.deepEqual(back.items.map((i) => i.groupId), ['g', 'g', undefined]);
+  assert.equal('groupId' in back.items[2], false);
+});
+
+test('a version 2 file still imports, without groups', () => {
+  const v2 = JSON.parse(serializeBackup({ items: [item({ wearsBeforeWash: 2 })], programs: [], loads: [] }, NOW));
+  v2.schemaVersion = 2;
+  const r = parseBackup(JSON.stringify(v2));
+  assert.ok(r.ok);
+  if (r.ok) assert.deepEqual([r.backup.schemaVersion, r.backup.items[0].wearsBeforeWash, r.backup.items[0].groupId], [2, 2, undefined]);
+});
+
+test('a groupId that is not a string is refused', () => {
+  const file = JSON.parse(serializeBackup({ items: [item()], programs: [], loads: [] }, NOW));
+  file.items[0].groupId = 42;
+  assert.equal(errorKind(JSON.stringify(file)), 'invalidData');
 });
 
 test('a wearsBeforeWash that is not a whole number of zero or more is refused', () => {

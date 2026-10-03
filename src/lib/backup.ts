@@ -26,7 +26,8 @@ export const BACKUP_FORMAT = 'wasbeheer-export';
 // is refused rather than half understood.
 // 1: the data model up to and including phase 7.
 // 2: items may have wearsBeforeWash. Optional, so version 1 files read as is.
-export const BACKUP_SCHEMA_VERSION = 2;
+// 3: items may have groupId. Optional, so version 1 and 2 files read as is.
+export const BACKUP_SCHEMA_VERSION = 3;
 
 export const BACKUP_REMINDER_DAYS = 30;
 
@@ -201,6 +202,7 @@ function readItem(value: unknown, index: number): TextileItem {
     lastWashedAt: optNum(r, 'lastWashedAt', where),
     refreshIntervalDays: optNum(r, 'refreshIntervalDays', where),
     wearsBeforeWash: optWearsBeforeWash(r, where),
+    groupId: optStr(r, 'groupId', where),
     createdAt: num(r, 'createdAt', where),
     updatedAt: num(r, 'updatedAt', where),
   };
